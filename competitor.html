@@ -737,6 +737,55 @@ tr.sel td{background:rgba(53,208,224,.07)}
   else init();
 })();
 </script>
+<style id="gr-mid">
+/* ===== GR-MID：861–1199px 中等窗口适配（窄桌面/半屏） ===== */
+@media (min-width:861px) and (max-width:1199px){
+  .side{flex:0 0 172px!important;width:172px!important;padding:14px 8px!important}
+  .side a{font-size:13px!important;padding:8px 10px!important}
+  .side .grp{padding:8px 10px 4px!important}
+  main{padding-left:18px!important;padding-right:18px!important;max-width:none!important}
+  .top{padding:12px 18px 10px!important;gap:10px!important}
+  .top .search,.top label{flex:0 1 210px!important}
+  .top .brand{flex:0 0 auto}
+  .grhealth .full{display:none!important}
+  .grhealth .short{display:inline!important}
+  .top .fresh{display:none!important}
+  .top .btn{white-space:nowrap}
+  .dhead h1,.bhead h1{font-size:24px!important;line-height:1.35!important}
+  .grid{grid-template-columns:1fr!important}
+  .tiles{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(185px,1fr))!important;
+    border:0!important;gap:10px!important}
+  .tile{padding:12px 14px!important;border:1px solid var(--line)!important;background:var(--panel)}
+  .tile .v{font-size:24px!important}
+  .panel{margin-top:12px!important;padding:4px 14px 8px!important}
+  .panel>header{flex-wrap:wrap;row-gap:4px}
+  .panel>header h3{white-space:nowrap;flex:0 0 auto}
+  #top5 .row{padding:12px 0!important;gap:8px!important}
+  .trend .days span{font-size:10px!important;white-space:nowrap}
+  .drawer{width:430px!important}
+}
+
+@media (min-width:861px) and (max-width:1199px){
+  main{flex-wrap:wrap!important}
+  .sites{width:100%!important;flex:1 1 100%!important;border-right:0!important;
+    border-bottom:1px solid var(--line)!important;display:flex!important;flex-wrap:wrap;gap:8px;
+    padding:6px 0 12px!important;max-height:none!important}
+  .sites h2{flex:1 1 100%;margin:0 0 2px!important}
+  .site{flex:1 1 190px;margin-bottom:0!important}
+  .diff{flex:1 1 100%!important;width:100%!important;padding:16px 0 40px!important}
+  table th:nth-child(6),table td:nth-child(6){display:none!important}
+  thead th{top:0!important}
+  th:nth-child(4){width:160px!important}
+  #ctbl{min-width:0!important;table-layout:fixed!important;width:100%!important}
+  #ctbl td.u{max-width:none!important}
+  thead th,tbody td{padding-left:6px!important;padding-right:6px!important}
+  .adm{padding:6px 18px 6px 190px!important;border-bottom:1px solid var(--line)}
+  .adm .adm-note,.adm .adm-row,.adm .adm-foot{display:none!important}
+  .adm.open .adm-note,.adm.open .adm-row,.adm.open .adm-foot{display:block!important}
+  .adm-note,.adm-row{font-size:11.5px!important}
+  .adm-head,.adm-h{flex-wrap:wrap}
+}
+</style>
 </head>
 <body>
 <header class="top">

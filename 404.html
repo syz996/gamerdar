@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0A0B0D">
+<title>GameRadar · 页面不存在</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{
+  --bg:#0A0B0D;--panel:#131519;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);
+  --ink:#F3F5F8;--ink2:#8B929C;--ink3:#5A616B;
+  --acc:#35D0E0;
+  --mono:"SFMono-Regular",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--sans);
+  display:flex;align-items:center;justify-content:center;padding:24px;
+  -webkit-font-smoothing:antialiased;
+}
+.box{max-width:420px;width:100%}
+.code{
+  font-family:var(--mono);font-size:64px;font-weight:600;line-height:1;
+  color:var(--ink3);letter-spacing:-2px;margin-bottom:14px;
+}
+.code span{color:var(--acc)}
+h1{font-size:19px;font-weight:600;margin:0 0 10px}
+p{font-size:14px;line-height:1.7;color:var(--ink2);margin:0 0 22px}
+p code{
+  font-family:var(--mono);font-size:12.5px;color:var(--ink);
+  background:var(--panel);border:1px solid var(--line);
+  padding:2px 6px;border-radius:4px;word-break:break-all;
+}
+.nav{display:flex;flex-wrap:wrap;gap:8px}
+a{
+  display:inline-block;padding:9px 14px;border-radius:8px;font-size:13px;
+  text-decoration:none;color:var(--ink2);border:1px solid var(--line2);
+  background:var(--panel);transition:.15s;
+}
+a:hover{color:var(--ink);border-color:var(--acc)}
+a.pri{color:#04121A;background:var(--acc);border-color:var(--acc);font-weight:600}
+a.pri:hover{color:#04121A;filter:brightness(1.08)}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="code">4<span>0</span>4</div>
+  <h1>这个页面不存在</h1>
+  <p>可能是地址打错了，或者这个页面还没做。<br>你请求的是 <code id="p">—</code></p>
+  <div class="nav">
+    <a class="pri" href="/">回到概览</a>
+    <a href="/keywords.html">需求词库</a>
+    <a href="/board.html">机会看板</a>
+  </div>
+</div>
+<script>
+try{ document.getElementById('p').textContent = location.pathname + location.search; }catch(e){}
+</script>
+</body>
+</html>
