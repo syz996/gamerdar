@@ -932,9 +932,6 @@ main{overflow-x:hidden}
     const b = e.currentTarget; b.disabled = true; b.textContent = '采集器未接后端';
     setTimeout(()=>{ b.disabled = false; b.textContent = '跑一次采集'; }, 1400);
   });
-  document.querySelectorAll('.side a').forEach(a => a.addEventListener('click', e => {
-    if(a.dataset.page !== 'stream'){ e.preventDefault(); }
-  }));
 
   view();
 })();
