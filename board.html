@@ -1,0 +1,1417 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script id="GR-DBCFG">window.GR_DB={url:"https://wqspezlxlelqpsweaocw.supabase.co",key:"sb_publishable_zpqRytL2SwUYYeygCBViLw_oTf3_Eax"};</script>
+<script>
+/* GR-SYNC v1 云端状态同步：看板位置 / 社媒录入 / 竞品归并 / 词库覆盖 */
+(function(){
+  var C=window.GR_DB||{},U=C.url||'',K=C.key||'';
+  if(!U||!K) return;
+  var KEYS=['gr-board-v1','gr-social-v1','gr-merge-v1','gr-kw-ov-v1'];
+  function lw(k){try{return +(localStorage.getItem('gr-lw-'+k)||0)}catch(e){return 0}}
+  function pull(){
+    fetch(U+'/rest/v1/state_kv?select=key,value,updated_at',{headers:{apikey:K}})
+    .then(function(r){return r.ok?r.json():[]})
+    .then(function(rows){
+      var changed=false;
+      (rows||[]).forEach(function(r){
+        if(!r||!r.key||KEYS.indexOf(r.key)<0) return;
+        if((Date.parse(r.updated_at)||0)<=lw(r.key)) return;
+        try{ localStorage.setItem(r.key,JSON.stringify(r.value)); changed=true; }catch(e){}
+      });
+      if(changed&&!sessionStorage.getItem('gr-synced')){
+        sessionStorage.setItem('gr-synced','1'); location.reload();
+      }
+    }).catch(function(){});
+  }
+  var t={};
+  var orig=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(k,v){
+    orig.call(this,k,v);
+    if(this!==window.localStorage||KEYS.indexOf(k)<0) return;
+    try{ orig.call(this,'gr-lw-'+k,String(Date.now())); }catch(e){}
+    clearTimeout(t[k]);
+    t[k]=setTimeout(function(){
+      var val; try{ val=JSON.parse(v); }catch(e){ return; }
+      fetch(U+'/rest/v1/state_kv?on_conflict=key',{method:'POST',
+        headers:{apikey:K,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
+        body:JSON.stringify({key:k,value:val,updated_at:new Date().toISOString()})}).catch(function(){});
+    },500);
+  };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',pull); else pull();
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GameRadar · 机会看板</title>
+<!-- GR-PWA -->
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0F1216">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="GameRadar">
+<!-- /GR-PWA -->
+<style>
+:root{
+  --bg:#0F1216; --panel:#161B21; --panel2:#1B2129; --line:#242C35; --line2:#2E3742;
+  --ink:#E7EAEE; --ink2:#A7B0BA; --ink3:#6F7883;
+  --ok:#57B87B; --warn:#D9A441; --bad:#C4544A;
+  --mono:"SFMono-Regular",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.6}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+.mono{font-family:var(--mono)}
+.top{position:sticky;top:0;z-index:30;height:56px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#12171D;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-size:15px;white-space:nowrap}
+.brand i{width:16px;height:16px;border:1px solid var(--ink2);display:block;position:relative}
+.brand i::after{content:"";position:absolute;left:3px;bottom:3px;width:1px;height:8px;background:var(--ok)}
+.search{flex:1;max-width:340px;display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;background:var(--panel);border:1px solid var(--line2)}
+.search input{flex:1;background:none;border:0;outline:none;font-size:13px}
+.search input::placeholder{color:var(--ink3)}
+.tsep{flex:1}
+.fresh{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);white-space:nowrap}
+.fresh b{width:7px;height:7px;border-radius:50%;background:var(--ok);display:block}
+.fresh.warn{color:#D8B978}.fresh.warn b{background:var(--warn)}
+.btn{height:30px;padding:0 12px;border:1px solid var(--line2);background:var(--panel);font-size:12.5px}
+.btn:hover{border-color:#3A4552}
+.btn.primary{background:var(--ok);border-color:var(--ok);color:#0B1410;font-weight:600}
+.btn.ghost{background:none}
+.shell{display:flex;min-height:calc(100vh - 56px)}
+.side{width:200px;flex:0 0 200px;border-right:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column;background:#11161B}
+.side .grp{padding:0 12px 8px;font-size:11px;color:var(--ink3);letter-spacing:.08em}
+.side a{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 14px;font-size:13.5px;color:var(--ink2);text-decoration:none;border-left:2px solid transparent}
+.side a:hover{color:var(--ink);background:#151A20}
+.side a.on{color:var(--ink);background:#171D24;border-left-color:var(--ok)}
+.side a .n{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.side .foot{margin-top:auto;padding:12px 14px 0;font-size:11.5px;color:var(--ink3);border-top:1px solid var(--line)}
+main{flex:1;min-width:0;display:flex;flex-direction:column;padding:14px 20px 0}
+.bhead{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.bhead h1{font-size:17px;margin:0;font-weight:500}
+.bhead .sub{font-size:12px;color:var(--ink3);font-family:var(--mono);margin-top:4px}
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.filters .lab{font-size:11.5px;color:var(--ink3);letter-spacing:.06em}
+.seg{display:flex;border:1px solid var(--line2)}
+.seg button{height:28px;padding:0 10px;font-size:12px;color:var(--ink2);border-right:1px solid var(--line2)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:#1E262E;color:var(--ink)}
+.seg button .c{font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-left:5px}
+.board{flex:1;display:flex;gap:12px;overflow-x:auto;padding:12px 0 92px;align-items:flex-start}
+.col{flex:1 1 0;min-width:212px;background:#12171D;border:1px solid var(--line);display:flex;flex-direction:column;max-height:calc(100vh - 210px)}
+.col.drag{background:#151E19;border-color:#3E5C48}
+.col>header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:12.5px;position:sticky;top:0;background:#12171D}
+.col>header .n{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.col>header .k{flex:1}
+.cards{overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:8px;min-height:60px}
+.card{border:1px solid var(--line);background:var(--panel);padding:9px 10px;cursor:grab;position:relative}
+.card:hover{border-color:#33404D}
+.card.sel{border-color:#3E5C48;background:#161F1B}
+.card .w{font-size:12.5px;line-height:1.45;word-break:break-word}
+.card .m{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:10.5px;color:var(--ink3);flex-wrap:nowrap;overflow:hidden}
+.card .sc{font-family:var(--mono);font-size:12px;color:var(--ink);margin-right:2px}
+.card .sc.low{color:var(--ink2)}
+.card .tag{border:1px solid var(--line2);padding:0 4px;font-size:10px;color:var(--ink2);white-space:nowrap;overflow:hidden}
+.card .tag.src{font-family:var(--mono)}
+.card .tag.gap{color:#D8B978;border-color:#4A3C1F}
+.card .more{margin-left:auto;padding:0 4px;color:var(--ink3);font-size:14px;line-height:1}
+.card .more:hover{color:var(--ink)}
+.card .ck{display:none;position:absolute;left:8px;top:10px;width:11px;height:11px;border:1px solid var(--line2);background:#0F1216}
+body.multi .card .ck{display:block}
+.card.checked .ck{display:block;background:var(--ok);border-color:var(--ok)}
+.card.checked .w{padding-left:18px}
+.col .none{font-size:11.5px;color:var(--ink3);text-align:center;padding:16px 8px}
+.menu{position:absolute;z-index:50;background:var(--panel2);border:1px solid var(--line2);min-width:132px;padding:4px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.menu button{display:block;width:100%;text-align:left;padding:6px 9px;font-size:12px;color:var(--ink2)}
+.menu button:hover{background:#222A33;color:var(--ink)}
+.menu button:disabled{color:var(--ink3);cursor:not-allowed}
+.bulkbar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;display:none;align-items:center;gap:10px;padding:10px 14px;background:#1B2129;border:1px solid var(--line2);box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:35}
+.bulkbar.on{display:flex}
+.bulkbar .cnt{font-size:12px;color:var(--ink2);font-family:var(--mono)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;display:none;align-items:center;gap:12px;padding:9px 14px;background:#1B2129;border:1px solid #4A3C1F;color:#D8B978;font-size:12.5px;z-index:60}
+.toast.on{display:flex}
+.toast button{color:var(--ink);text-decoration:underline;font-size:12.5px}
+.drawer{position:fixed;top:0;right:0;width:480px;max-width:94vw;height:100vh;background:var(--panel);border-left:1px solid var(--line2);transform:translateX(100%);transition:transform .18s ease;display:flex;flex-direction:column;z-index:45}
+.drawer.open{transform:none;box-shadow:-24px 0 48px rgba(0,0,0,.45)}
+.dwhead{display:flex;align-items:flex-start;gap:10px;padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+.dwhead h2{font-size:15px;margin:0;font-weight:500;line-height:1.45}
+.dwhead .sub{font-size:11.5px;color:var(--ink3);font-family:var(--mono);margin-top:5px}
+.dwhead .x{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink3);border:1px solid var(--line2);padding:2px 6px}
+.dwbody{flex:1;overflow:auto;padding:14px 18px 18px}
+.dwfoot{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.sect{display:flex;align-items:center;gap:8px;margin:16px 0 8px}
+.sect h4{font-size:12px;margin:0;font-weight:500}
+.sect .g{font-size:11px;color:var(--ink3);font-family:var(--mono)}
+.parts{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.part{display:grid;grid-template-columns:64px 1fr 46px;align-items:center;gap:8px;font-size:11.5px;color:var(--ink2)}
+.bar{height:5px;background:#222A33;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ok);display:block}
+.bar.na{background:repeating-linear-gradient(135deg,#1E262E,#1E262E 4px,#262F38 4px,#262F38 8px)}
+.part .v{font-family:var(--mono);font-size:11px;text-align:right;color:var(--ink3)}
+.ev{border-left:2px solid var(--line2);padding:2px 0 10px 12px;margin-left:2px}
+.ev .k{font-size:11.5px;color:var(--ink2)}
+.ev .v{font-size:12.5px;margin-top:2px}
+.ev .n{font-size:11px;color:var(--ink3);margin-top:3px}
+.ev .meta{font-size:10.5px;color:var(--ink3);font-family:var(--mono);margin-top:3px}
+.modal{position:fixed;inset:0;background:rgba(6,9,12,.66);display:none;align-items:center;justify-content:center;z-index:70;padding:20px}
+.modal.on{display:flex}
+.sheet{width:620px;max-width:100%;max-height:88vh;overflow:auto;background:var(--panel);border:1px solid var(--line2)}
+.sheet header{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.sheet header h3{margin:0;font-size:14px;font-weight:500}
+.sheet header .x{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.sheet .body{padding:16px 18px}
+.frow{display:grid;grid-template-columns:88px 1fr;align-items:center;gap:10px;margin-bottom:11px}
+.frow label{font-size:12px;color:var(--ink2)}
+.frow input,.frow select{height:32px;background:#12171D;border:1px solid var(--line2);padding:0 9px;font-size:12.5px;outline:none;width:100%}
+.frow input:focus,.frow select:focus{border-color:#3E5C48}
+.brief{margin-top:6px;border:1px solid var(--line);background:#12171D;padding:12px 14px;font-family:var(--mono);font-size:11.5px;line-height:1.85;color:var(--ink2);white-space:pre-wrap;max-height:320px;overflow:auto}
+.sheet footer{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid var(--line)}
+.sheet footer .hint{font-size:11px;color:var(--ink3);flex:1}
+@media (max-width:900px){.side{display:none}main{padding:12px}}
+
+
+</style>
+<style id="gr-mobile">/*GR-MOBILE*/
+@media (max-width:860px){
+  html,body{overflow-x:hidden}
+  .top{height:auto;min-height:0;padding:9px 12px;gap:8px;flex-wrap:wrap;align-items:center}
+  .top .brand{flex:1 1 100%;min-width:0;font-size:16px;order:0;margin-bottom:2px}
+  .top .tsep{display:none}
+  .top label, .top .search{order:9;flex:1 1 100%;min-width:0}
+  .top input[type=search]{width:100%;height:36px;border-radius:10px}
+  .top .lamp{font-size:11px;padding:2px 8px;white-space:nowrap}
+  .grhealth .full{display:none!important}
+  .grhealth .short{display:inline!important}
+  .grhealth{font-size:11px}
+  .side .grp{display:none}
+  .top .btn{height:32px;padding:0 10px;font-size:12px}
+  .shell{flex-direction:column}
+  .side{width:auto;flex:none;border-right:0;border-bottom:1px solid var(--line);padding:8px 10px 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px 4px;background:transparent}
+  .side .grp{grid-column:1/-1;padding:2px 2px 4px;font-size:10px;letter-spacing:.08em}
+  .side a{padding:7px 6px;font-size:12.5px;border-radius:8px;text-align:center;justify-content:center}
+  .side a span.n{display:none}
+  main{flex:1;min-width:0;padding:12px 12px calc(28px + env(safe-area-inset-bottom))}
+
+  .tiles{display:grid;grid-template-columns:1fr 1fr;border-radius:14px;overflow:hidden;margin-top:0}
+  .tile{padding:12px 12px;border-right:1px solid var(--line);border-top:1px solid var(--line)}
+  .tile:nth-child(1),.tile:nth-child(2){border-top:0}
+  .tile:nth-child(2n){border-right:0}
+  .tile .v,.tile .n,.tile .k{white-space:normal;overflow-wrap:break-word}
+  .tile .v{font-size:22px}
+
+  .health{margin-top:10px}
+  .health .bar{height:6px;border-radius:999px;overflow:hidden}
+  .leg{flex-wrap:wrap;gap:6px 10px;font-size:11px;margin-top:6px}
+
+  .alerts{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .alert{padding:10px 12px;gap:4px 8px;align-items:flex-start;border-radius:12px;line-height:1.5}
+  .alert b{font-size:12.5px}
+  .alert .sp{display:none}
+  .alert .btn{width:100%;height:34px;margin-top:4px;border-radius:10px}
+
+  .grid{grid-template-columns:1fr;gap:10px;margin-top:12px}
+  .panel{border-radius:14px;overflow:hidden}
+  .panel>header{flex-wrap:wrap;gap:6px 8px;padding:10px 12px}
+  .panel>header h3{font-size:13px}
+  .panel>header .g{flex:1 1 100%;order:3;font-size:11px}
+  .panel>header .btn{height:30px;font-size:12px;border-radius:9px;margin-left:auto}
+
+  .row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;grid-template-areas:"r w sc" ". gm ev";column-gap:8px;row-gap:1px;padding:10px 12px}
+  .row .r{grid-area:r;font-size:12px;color:var(--ink3);align-self:start;padding-top:1px}
+  .row .w{grid-area:w;min-width:0;font-size:13.5px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;text-align:left}
+  .row .gm{grid-area:gm;min-width:0;font-size:11px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .row .sc{grid-area:sc;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;align-self:center}
+  .row .ev{grid-area:ev;font-size:10.5px;color:var(--ink3);text-align:right;white-space:nowrap}
+
+  .sect,.chips,.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:6px}
+  .sect::-webkit-scrollbar,.chips::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
+  .sect>*,.chips>*,.tabs>*{flex:0 0 auto;white-space:nowrap}
+
+  .drawer{width:100%;max-width:100%}
+  .dwbody{padding:12px}
+  .dwfoot{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  .dwfoot .btn{flex:1;height:38px;border-radius:10px}
+
+  h1,h2,h3{overflow-wrap:break-word}
+  .btn{white-space:nowrap}
+  table{font-size:12px}
+  .trend .days{font-size:10px}
+  .foot{display:none}
+
+  /* 词库：表格转卡片 */
+  #tbl thead{display:none}
+  #tbl,#tbl tbody{display:block}
+  #tbl tr{display:grid;grid-template-columns:18px minmax(0,1fr) 104px;
+    grid-template-areas:"c k s" ". b b" ". e st";gap:4px 8px;
+    padding:12px 12px;border-bottom:1px solid var(--line)}
+  #tbl td{border:0;padding:0;display:block;min-width:0}
+  #tbl td:nth-child(1){grid-area:c;padding-top:2px}
+  #tbl td:nth-child(2){grid-area:k;font-size:13.5px;line-height:1.35;overflow-wrap:anywhere;white-space:normal}
+  #tbl td:nth-child(2) .g{display:block;font-size:10.5px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #tbl td:nth-child(3){grid-area:b;justify-self:start}
+  #tbl td:nth-child(4){grid-area:s;justify-self:end;width:104px}
+  #tbl td:nth-child(5){grid-area:e;font-size:10.5px;color:var(--ink3)}
+  #tbl td:nth-child(5)::before{content:"证据 ";opacity:.7}
+  #tbl td:nth-child(6),#tbl td:nth-child(8){display:none}
+  #tbl td:nth-child(7){grid-area:st;justify-self:end;display:block}
+  #tbl td:nth-child(7) .state{font-size:11px;padding:1px 7px;border-radius:999px}
+  #tbl .scorecell{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+  #tbl .scorecell .bar{width:48px;height:5px;border-radius:999px}
+  #tbl .scorecell .snum{font-size:14px}
+  th{position:static!important}
+  .batch{left:0;right:0;bottom:0;border-radius:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+
+  /* 趋势轴日期不换行 */
+  .trend .days span{font-size:9px;letter-spacing:-.03em;white-space:nowrap}
+}
+/*/GR-MOBILE*/
+</style>
+<style id="gr-v3">
+/*GR-V3*/
+*,*:before,*:after{box-sizing:border-box!important}
+body *{max-width:100%!important}
+:root{
+  --bg:#0A0B0D;--panel:#131519;--panel2:#191C21;
+  --line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);
+  --ink:#F3F5F8;--ink2:#8B929C;--ink3:#5A616B;
+  --ok:#4ADE80;--warn:#FF9F45;--bad:#FF6B6B;
+  --g-acc:#35D0E0;
+  --c-play:#7C6CFF;--c-query:#35D0E0;--c-alt:#FF9F45;--c-get:#4ADE80;--c-cog:#F472B6;
+}
+html,body{background:var(--bg)!important;max-width:100%;overflow-x:hidden}
+body{font-size:15px;letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
+/* ---------- 顶栏 ---------- */
+.top{background:var(--bg)!important;border:0!important;height:auto!important;min-height:0!important;
+  padding:14px 18px 6px!important;display:flex!important;flex-wrap:wrap;align-items:center;gap:10px}
+.top .tsep{display:none!important}
+.top .brand{flex:1 1 auto;display:flex;align-items:center;gap:9px;font-size:14px!important;
+  font-weight:600;letter-spacing:-.02em;color:var(--ink)!important}
+.top .brand i{width:22px!important;height:22px!important;border-radius:7px!important;border:0!important;
+  background:linear-gradient(145deg,#35D0E0,#2B6BFF)!important;position:relative;flex:0 0 22px}
+.top .brand i:after{content:"";position:absolute;inset:6px;border:1.5px solid rgba(10,11,13,.85);border-radius:50%}
+.top .lamp,.top .fresh,.top .grhealth{font-size:11.5px!important;color:var(--ink3)!important;
+  background:none!important;border:0!important;padding:0!important;height:auto!important;opacity:1!important}
+.top .lamp b,.top .fresh b{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:5px}
+.top .btn{display:none!important}
+.top .search,.top label{order:9;flex:1 1 100%;background:var(--panel)!important;border:0!important;
+  border-radius:13px!important;padding:9px 12px!important;height:auto!important;min-width:0}
+.top input[type=search]{background:none!important;border:0!important;color:var(--ink)!important;font-size:13.5px!important;height:20px!important}
+/* ---------- 侧栏 ---------- */
+.side{display:none!important}
+.shell{display:block!important;width:100%!important;max-width:100%!important}
+main{width:100%!important;max-width:100%!important;box-sizing:border-box;padding:0 18px calc(96px + env(safe-area-inset-bottom))!important}
+/* ---------- 标题 ---------- */
+.dhead,.bhead{padding:14px 0 4px!important}
+.dhead h1,.bhead h1{font-size:29px!important;line-height:1.18;font-weight:680!important;letter-spacing:-.035em!important;color:var(--ink)!important}
+.dhead .sub,.bhead .sub{font-size:13.5px!important;color:var(--ink2)!important;margin-top:8px!important;line-height:1.45}
+/* ---------- 指标 ---------- */
+.tiles{display:grid!important;grid-template-columns:1fr 1fr!important;gap:0 16px!important;
+  background:none!important;border:0!important;border-top:1px solid var(--line)!important;
+  border-radius:0!important;margin-top:14px!important;padding:0!important}
+.tile{background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;
+  border-radius:0!important;padding:15px 0!important;box-shadow:none!important}
+.tile:nth-child(odd){padding-right:14px!important}
+.tile .k{font-size:11.5px!important;color:var(--ink3)!important;letter-spacing:.01em}
+.tile .v{font-size:34px!important;font-weight:680!important;letter-spacing:-.045em!important;
+  line-height:1.06;margin:6px 0 4px!important;font-variant-numeric:tabular-nums;color:var(--ink)!important}
+.tile .v.zero{color:var(--ink3)!important}
+.tile .n{font-size:11.5px!important;color:var(--ink3)!important;line-height:1.45}
+.tile .n.warn{color:var(--warn)!important}
+/* ---------- 健康条 ---------- */
+.health{margin-top:16px}
+.health .bar{height:3px!important;border-radius:0!important;overflow:hidden}
+.health .leg{font-size:11.5px!important;color:var(--ink3)!important;margin-top:8px;gap:12px!important}
+/* ---------- 提示条 ---------- */
+.alerts{margin-top:14px;display:grid;gap:9px}
+.alert,.alert.warn{background:var(--panel)!important;border:0!important;border-left:3px solid var(--bad)!important;
+  border-radius:14px!important;padding:13px 14px!important;font-size:13px!important;color:var(--ink2)!important}
+.alert.warn{border-left-color:var(--warn)!important}
+.alert b{color:var(--ink)!important;font-weight:560}
+.alert{display:block!important}
+.alert .g,.alert span{display:inline-block;margin-left:6px;font-size:11.5px!important;color:var(--ink3)!important}
+.alert .btn{display:none!important}
+/* ---------- 面板 ---------- */
+.grid{display:block!important}
+.panel{background:var(--panel)!important;border:0!important;border-radius:20px!important;
+  padding:4px 14px 8px!important;margin-top:14px!important;box-shadow:none!important}
+.panel header{background:none!important;border:0!important;padding:12px 0 6px!important}
+.panel header h3{font-size:15px!important;font-weight:600!important;letter-spacing:-.02em;color:var(--ink)!important}
+.panel header .g{font-size:11.5px!important;color:var(--ink3)!important}
+.panel header .btn,.panel header button{background:rgba(255,255,255,.07)!important;border:0!important;
+  border-radius:999px!important;color:var(--ink)!important;font-size:12px!important;height:28px!important;padding:0 12px!important}
+/* ---------- Top5 行 ---------- */
+#top5 .row{display:grid!important;grid-template-columns:22px 1fr auto!important;gap:2px 10px!important;
+  align-items:baseline;padding:13px 0!important;border:0!important;border-top:1px solid var(--line)!important;
+  background:none!important;border-radius:0!important;margin:0!important}
+#top5 .row:first-child{border-top:0!important}
+#top5 .row .r{grid-area:1/1;font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
+#top5 .row .w{grid-area:1/2;font-size:15px!important;font-weight:520;line-height:1.38;letter-spacing:-.02em;color:var(--ink)!important}
+#top5 .row .gm{grid-area:2/2;font-size:11.5px!important;color:var(--ink3)!important}
+#top5 .row .sc{grid-area:1/3;font-size:17px!important;font-weight:640;letter-spacing:-.03em;
+  color:var(--c-play)!important;font-variant-numeric:tabular-nums;text-align:right}
+#top5 .row .ev{grid-area:2/3;font-size:11px!important;color:var(--ink3)!important;text-align:right;border:0!important;padding:0!important;background:none!important}
+/* ---------- 按钮 ---------- */
+.btn,.btn.primary,.btn.ghost{background:rgba(255,255,255,.075)!important;border:0!important;
+  border-radius:999px!important;color:var(--ink)!important;font-size:12.5px!important;height:32px!important;
+  padding:0 14px!important;font-weight:500}
+.btn.primary{background:var(--g-acc)!important;color:#06141A!important;font-weight:600}
+/* ---------- 词库 ---------- */
+.filters{background:none!important;border:0!important;border-top:1px solid var(--line)!important;
+  border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:12px 0!important;
+  margin:8px 0 0!important;display:flex!important;flex-wrap:wrap;gap:8px 10px!important}
+.flabel,.filters .lab{font-size:10.5px!important;letter-spacing:.06em;color:var(--ink3)!important;min-width:28px}
+.chipset{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+.chip{background:var(--panel)!important;border:0!important;border-radius:999px!important;
+  font-size:12.5px!important;padding:6px 12px!important;color:var(--ink2)!important;height:auto!important}
+.chip[aria-pressed="true"],.chip.on{background:var(--ink)!important;color:#0A0B0D!important;font-weight:560}
+.count{font-size:11.5px!important;color:var(--ink3)!important}
+.notice{background:none!important;border:0!important;border-left:2px solid var(--line2)!important;
+  border-radius:0!important;padding:2px 0 2px 12px!important;margin:14px 0 0!important;
+  font-size:12px!important;color:var(--ink3)!important;line-height:1.55}
+.wrap{background:none!important;border:0!important;border-radius:0!important;padding:0!important;overflow:visible!important}
+table#tbl{width:100%!important;border-collapse:collapse}
+table#tbl thead{display:none!important}
+table#tbl tr{display:grid!important;grid-template-columns:24px 1fr auto!important;align-items:baseline;
+  gap:3px 11px!important;padding:14px 0!important;border:0!important;border-bottom:1px solid var(--line)!important;
+  background:none!important}
+table#tbl td{border:0!important;background:none!important;padding:0!important;display:block}
+table#tbl td:nth-child(1){grid-area:1/1;padding-top:2px!important}
+table#tbl td:nth-child(2){grid-area:1/2;font-size:15px!important;font-weight:520;line-height:1.38;
+  letter-spacing:-.02em;color:var(--ink)!important;min-width:0;overflow:hidden;display:-webkit-box!important;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical}
+table#tbl td.kw .g{display:block;font-size:11.5px!important;color:var(--ink3)!important;font-weight:400;margin-top:5px}
+table#tbl td:nth-child(3){grid-area:2/2;justify-self:start}
+table#tbl td.scorecell{grid-area:1/3;text-align:right!important;min-width:46px}
+table#tbl td.scorecell .bar{display:none!important}
+table#tbl td.scorecell .snum b{font-size:17px!important;font-weight:640;color:var(--ink)!important;
+  font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+table#tbl td.scorecell .cov{display:block;font-size:10px!important;color:var(--ink3)!important;margin-top:3px}
+table#tbl td:nth-child(5){display:none!important}
+table#tbl td:nth-child(6){display:none!important}
+table#tbl td:nth-child(7){grid-area:2/3;text-align:right!important;font-size:11px!important}
+table#tbl td:nth-child(8){display:none!important}
+.badge{background:none!important;border:0!important;border-radius:0!important;padding:0!important;
+  font-size:11px!important;font-weight:400!important;color:var(--ink3)!important}
+.state{font-size:11px!important;background:none!important;border:0!important;padding:0!important}
+/* 意图色（左色条 + 意图文字上色） */
+tr:has(.badge.玩法) td.kw{box-shadow:inset 3px 0 0 var(--c-play);padding-left:15px!important}
+tr:has(.badge.查询) td.kw{box-shadow:inset 3px 0 0 var(--c-query);padding-left:15px!important}
+tr:has(.badge.替代) td.kw{box-shadow:inset 3px 0 0 var(--c-alt);padding-left:15px!important}
+tr:has(.badge.获取) td.kw{box-shadow:inset 3px 0 0 var(--c-get);padding-left:15px!important}
+tr:has(.badge.认知) td.kw{box-shadow:inset 3px 0 0 var(--c-cog);padding-left:15px!important}
+tr:has(.badge.玩法) .badge{color:var(--c-play)!important}
+tr:has(.badge.查询) .badge{color:var(--c-query)!important}
+tr:has(.badge.替代) .badge{color:var(--c-alt)!important}
+tr:has(.badge.获取) .badge{color:var(--c-get)!important}
+tr:has(.badge.认知) .badge{color:var(--c-cog)!important}
+
+/* ---------- 信号流 ---------- */
+main{overflow-x:hidden}
+.filters{max-width:100%;overflow:hidden}
+.filters{position:static!important;top:auto!important}
+.filters .divider{display:none!important}
+.chan{background:none!important;border:0!important;border-left:2px solid var(--warn)!important;
+  border-radius:0!important;padding:2px 0 2px 12px!important;margin:12px 0!important;
+  font-size:12.5px!important;color:var(--ink3)!important;line-height:1.6}
+.chan b{color:var(--warn)!important;font-weight:560;display:block;margin-bottom:4px}
+.chan .plat{display:none!important}
+#stream{display:grid!important;gap:10px;max-width:100%}
+#stream>*{display:grid!important;grid-template-columns:40px minmax(0,1fr)!important;gap:8px 12px!important;
+  width:100%!important;min-width:0!important;background:var(--panel)!important;border:0!important;
+  border-radius:16px!important;padding:14px!important;overflow:hidden!important}
+#stream .cover{width:40px!important;height:40px!important;border-radius:10px!important;flex:0 0 40px;
+  display:grid;place-items:center;font-size:13px;color:var(--ink2);background:rgba(255,255,255,.05)}
+#stream .t{display:flex!important;flex-wrap:wrap;gap:6px;align-items:center}
+#stream .name{font-size:15px!important;font-weight:520;letter-spacing:-.02em;color:var(--ink)!important}
+#stream .tag{font-size:10.5px;color:var(--ink3);background:none;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+#stream .meta{display:flex!important;flex-wrap:wrap;gap:4px 10px;font-size:11.5px!important;color:var(--ink3)!important;margin-top:4px}
+#stream .sub{font-size:11.5px!important;color:var(--ink3)!important;margin-top:4px;word-break:break-all}
+#stream .acts{grid-column:1/-1!important;display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin-top:4px}
+#stream .act{height:28px!important;font-size:12px!important;padding:0 12px!important;border-radius:999px!important;
+  background:rgba(255,255,255,.075)!important;color:var(--ink)!important;border:0!important}
+#stream .act.p{background:rgba(53,208,224,.16)!important;color:var(--g-acc)!important}
+#stream>*:not(:has(.cover)){grid-template-columns:1fr!important}
+#stream .row,#stream li,#stream .kv{display:flex!important;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;
+  padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
+#stream .row b,#stream li b{font-weight:520;color:var(--ink3);flex:0 0 auto}
+#stream .row span,#stream li span{text-align:right;word-break:break-all}
+#stream a,#stream .urls,#stream .url,#stream .u{white-space:normal!important;word-break:break-all}
+#stream .url,#stream .u{font-size:11px;color:var(--ink3)}
+#stream .btn:first-of-type{background:rgba(53,208,224,.16)!important;color:var(--g-acc)!important}
+
+/* ---------- 抽屉 ---------- */
+.drawer{background:var(--bg)!important;border:0!important;box-shadow:0 -18px 60px rgba(0,0,0,.6)!important}
+.dwfoot,.dh,.dwhead{border-color:var(--line)!important;background:rgba(10,11,13,.92)!important}
+/* ---------- 底部 tab ---------- */
+.grtabs{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;padding:9px 6px calc(9px + env(safe-area-inset-bottom));
+  background:rgba(12,13,16,.88);backdrop-filter:blur(22px) saturate(170%);
+  border-top:1px solid var(--line)}
+.grtabs a,.grtabs .gtab{flex:1;display:grid;justify-items:center;gap:4px;font-size:10px;
+  color:var(--ink3)!important;text-decoration:none;background:none!important;border:0!important;padding:0}
+.grtabs a.on{color:var(--g-acc)!important}
+.grtabs svg{width:21px;height:21px;display:block}
+.grsheet{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:59;
+  background:var(--panel2);border-radius:18px;padding:8px;display:none;
+  box-shadow:0 20px 60px rgba(0,0,0,.6);border:1px solid var(--line)}
+.grsheet.open{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.grsheet a{display:block;padding:13px 14px;border-radius:12px;font-size:13.5px;color:var(--ink)!important;
+  text-decoration:none;background:rgba(255,255,255,.03)}
+.grmask{position:fixed;inset:0;z-index:58;background:rgba(0,0,0,.45);display:none}
+.grmask.open{display:block}
+
+@media (max-width:860px){
+  .board{display:block!important;overflow:visible!important;padding:12px 0 0!important}
+  .board .col{min-width:0!important;width:100%!important;max-height:none!important;margin-bottom:12px}
+  .list{width:100%!important;flex:none!important;border-right:0!important;
+    border-bottom:1px solid var(--line)!important;padding:0 0 8px!important;max-height:none!important}
+  .gitems{overflow:visible!important;max-height:none!important}
+  main{display:block!important}
+  .detail{position:fixed!important;inset:0!important;width:100%!important;background:var(--bg)!important;z-index:75;
+    transform:translateX(102%);transition:transform .28s cubic-bezier(.32,.72,0,1);padding:18px 18px 90px!important;
+    overflow-y:auto!important;box-sizing:border-box}
+  .detail.open{transform:none}
+  .sites{width:100%!important;flex:none!important;border:0!important;padding:0!important;max-height:none!important;overflow:visible!important}
+  .diff{width:100%!important;flex:none!important;padding:14px 0 0!important;overflow:visible!important;border:0!important}
+  .adm{width:100%!important;max-width:100%!important;margin:0!important}
+  table:not(#tbl){display:table!important;width:100%!important;table-layout:fixed!important}
+  table:not(#tbl) th:nth-child(2),table:not(#tbl) td:nth-child(2),
+  table:not(#tbl) th:nth-child(3),table:not(#tbl) td:nth-child(3){display:none!important}
+  table:not(#tbl) th,table:not(#tbl) td{padding:9px 5px!important;font-size:12px!important;
+    white-space:normal!important;overflow:hidden;word-break:break-word}
+  .nrow{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 10px!important;
+    padding:11px 0!important;border-bottom:1px solid var(--line)}
+  .nrow>*{min-width:0;max-width:100%}
+  .nrow select,.nrow .sw{flex:0 0 auto}
+  #srcBody>*{display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+    gap:6px 10px!important;padding:11px 0!important;border-bottom:1px solid var(--line)}
+  #srcBody>*>*{min-width:0;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+  .adm{padding:12px 18px!important;font-size:12px!important;line-height:1.6;background:var(--panel)!important;
+    border:0!important;border-radius:0!important}
+  .adm-h{font-size:13px!important;font-weight:560;color:var(--ink)!important;display:flex;align-items:center;gap:8px}
+  .adm-h .admtoggle{margin-left:auto;font-size:11.5px;color:var(--g-acc);background:none;border:0;padding:0}
+  .adm-note,.adm-row,.adm-foot{display:none!important;margin-top:9px;color:var(--ink3)!important;font-size:11.5px!important}
+  .adm.open .adm-note,.adm.open .adm-row,.adm.open .adm-foot{display:block!important}
+  .adm-row .adm-t{display:inline-block;margin-right:6px;font-weight:520}
+  .adm.open .adm-row{padding-bottom:6px;border-bottom:1px solid var(--line)}
+  .adm *{max-width:100%!important;word-break:break-all}
+  .detail .gclose{position:sticky;top:0;float:right;width:30px;height:30px;border-radius:50%;
+    background:rgba(255,255,255,.1);color:var(--ink);border:0;font-size:15px;z-index:2}
+}
+
+/* ---------- 桌面 ---------- */
+@media (min-width:861px){
+  body{padding-bottom:0}
+  .grtabs,.grsheet,.grmask{display:none!important}
+  .shell{display:flex!important;align-items:flex-start;gap:0}
+  .side{display:block!important;flex:0 0 208px;width:208px;position:sticky;top:0;
+    padding:18px 14px!important;border-right:1px solid var(--line)!important;background:none!important;
+    height:100vh;overflow-y:auto}
+  .side .grp{font-size:10.5px!important;letter-spacing:.08em;color:var(--ink3)!important;padding:10px 12px 6px!important}
+  .side a{display:flex!important;align-items:center;justify-content:space-between;padding:9px 12px!important;
+    border-radius:10px!important;font-size:13.5px!important;color:var(--ink2)!important;background:none!important}
+  .side a:hover{background:rgba(255,255,255,.04)!important}
+  .side a.on{background:rgba(53,208,224,.12)!important;color:var(--g-acc)!important;font-weight:560}
+  .side a .n{font-size:10px;color:var(--ink3);opacity:.7}
+  .side .foot{font-size:10.5px!important;color:var(--ink3)!important;border:0!important;padding:12px!important}
+  main{padding:0 28px 60px!important;max-width:1180px}
+  .top{padding:18px 28px 10px!important}
+  .top .brand{flex:0 0 auto}
+  .top .search,.top label{order:0;flex:0 1 320px}
+  .top .btn{display:inline-flex!important}
+  .grhealth .short{display:none!important}
+  .grhealth .full{display:inline!important}
+  .dhead h1,.bhead h1{font-size:32px!important}
+  .tiles{grid-template-columns:repeat(4,1fr)!important}
+  .tile{padding:18px 18px 18px 0!important}
+  .grid{display:grid!important;grid-template-columns:1.35fr 1fr;gap:16px!important}
+  .panel{margin-top:16px!important;padding:6px 18px 10px!important}
+  #top5 .row{padding:15px 0!important}
+  table#tbl tr{padding:16px 0!important}
+  .drawer{width:520px!important}
+}
+</style><script id="gr-fresh">
+(function(){
+  function latest(){
+    var best = null;
+    var re = /(20\d\d)-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/g;
+    document.querySelectorAll('script[type="application/json"]').forEach(function(sc){
+      var txt = sc.textContent || '', m;
+      re.lastIndex = 0;
+      while((m = re.exec(txt))){
+        var d = new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]);
+        if(!isNaN(d) && (!best || d > best)) best = d;
+      }
+    });
+    return best;
+  }
+  function human(h){
+    if(h < 1) return '刚刚';
+    if(h < 24) return Math.floor(h) + ' 小时前';
+    return Math.floor(h / 24) + ' 天前';
+  }
+  function run(){
+    var d = latest();
+    if(!d) return;
+    var h = (Date.now() - d.getTime()) / 3600000;
+    var stale = h > 12;
+    var label = human(h);
+    var abs = d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2)
+            + ' ' + ('0'+d.getHours()).slice(-2) + ':' + ('0'+d.getMinutes()).slice(-2);
+
+    document.querySelectorAll('.foot .mono').forEach(function(el){
+      if(!/数据截至/.test(el.parentElement.textContent)) return;
+      el.textContent = (stale ? '⚠ ' : '') + label;
+      el.title = '最后采集 ' + abs;
+      el.style.color = stale ? '#FFB020' : '';
+    });
+
+    var t = document.getElementById('freshT');
+    if(t){
+      t.textContent = (stale ? '⚠ ' : '') + label;
+      t.title = '最后采集 ' + abs;
+      t.style.color = stale ? '#FFB020' : '';
+    }
+
+    document.querySelectorAll('.lamp, .fresh').forEach(function(el){
+      var txt = el.textContent || '';
+      if(txt.indexOf('数据截至') < 0) return;
+      if(el.id === 'fresh' && t) return;
+      var sp = el.querySelector('span.mono');
+      if(sp){ sp.textContent = (stale ? '⚠ ' : '') + label; sp.style.color = stale ? '#FFB020' : ''; }
+      else if(el.tagName === 'DIV' && !el.querySelector('b')){
+        el.textContent = '数据截至 ' + (stale ? '⚠ ' : '') + label;
+      } else {
+        var b = el.querySelector('b');
+        el.innerHTML = '';
+        if(b) el.appendChild(b);
+        el.appendChild(document.createTextNode('数据截至 ' + (stale ? '⚠ ' : '') + label));
+      }
+      if(stale) el.classList.add('stale-yellow'), el.style.color = '#FFB020';
+      el.title = '最后采集 ' + abs;
+    });
+  }
+  if(document.readyState === 'complete') setTimeout(run, 260);
+  else window.addEventListener('load', function(){ setTimeout(run, 260); });
+  setTimeout(run, 1500);
+})();
+</script>
+<script id="gr-search-index" type="application/json">{"words": ["GRANNY'S COUNTERATTACK", "Corvus", "Deep Shift", "Ember Walker", "Factorra", "Flowarrow Prism Sort", "Green Thumb Cards - 30 Year Edition", "GSharp", "Indy Treasure", "La Vuelta 1986: Below the Radar", "Pitch Panic: 3D Soccer Shooting Game", "RaveVector", "Shrink Big", "SMASH-A-KEYBOARD! WHACK-A-MOLE! Reece's Reign", "Star in the Shadows", "Tiggerville Racing", "Weird GP", "WET CLAY", "Clackrow", "Hair Trouble", "ChessMorph", "Ebb & Siege"], "games": ["ChessMorph", "Clackrow", "Corvus", "Deep Shift", "Ebb & Siege", "Ember Walker", "Factorra", "Flowarrow Prism Sort", "GRANNY'S COUNTERATTACK", "GSharp", "Green Thumb Cards - 30 Year Edition", "Hair Trouble", "Indy Treasure", "La Vuelta 1986: Below the Radar", "Pitch Panic: 3D Soccer Shooting Game", "RaveVector", "SMASH-A-KEYBOARD! WHACK-A-MOLE! Reece's Reign", "Shrink Big", "Star in the Shadows", "Tiggerville Racing", "WET CLAY", "Weird GP"], "domains": ["silvergames.com", "crazygames.com", "y8.com", "miniclip.com", "playhop.com", "gamezebo.com", "pocketgamer.com", "gamesgames.com", "agame.com", "toucharcade.com", "kongregate.com", "freegames.com"]}</script>
+<script id="gr-search-js">
+(function(){
+  function init(){
+  var el = document.getElementById('gr-search-index');
+  if(!el) return;
+  var IDX;
+  try{ IDX = JSON.parse(el.textContent); }catch(e){ return; }
+  var input = document.getElementById('q');
+  if(!input) return;
+
+  var host = input.parentNode;
+  var cs = getComputedStyle(host);
+  if(cs.position === 'static') host.style.position = 'relative';
+
+  var panel = document.createElement('div');
+  panel.id = 'grSug';
+  host.appendChild(panel);
+
+  var cur = -1, rows = [];
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function hit(list, q, limit){
+    var out = [];
+    for(var i=0;i<list.length && out.length<limit;i++){
+      if(list[i].toLowerCase().indexOf(q) > -1) out.push(list[i]);
+    }
+    return out;
+  }
+  function build(q){
+    rows = [];
+    var lq = q.toLowerCase();
+    hit(IDX.words, lq, 5).forEach(function(w){ rows.push({t:'词', v:w, to:'keywords.html?q='+encodeURIComponent(w)}); });
+    hit(IDX.games, lq, 3).forEach(function(g){
+      if(rows.some(function(r){ return r.v === g; })) return;
+      rows.push({t:'游戏', v:g, to:'keywords.html?q='+encodeURIComponent(g)});
+    });
+    hit(IDX.domains, lq, 3).forEach(function(d){ rows.push({t:'域名', v:d, to:'competitor.html?q='+encodeURIComponent(d)}); });
+    return rows;
+  }
+  function paint(){
+    var q = input.value.trim();
+    if(!q){ panel.innerHTML=''; panel.style.display='none'; cur=-1; return; }
+    build(q);
+    if(!rows.length){
+      panel.innerHTML = '<div class="gr-empty">没有「'+esc(q)+'」的匹配。试试 <b>Corvus</b> 或 <b>silvergames.com</b></div>';
+      panel.style.display='block'; return;
+    }
+    panel.innerHTML = rows.map(function(r,i){
+      return '<a class="gr-row'+(i===cur?' on':'')+'" href="'+r.to+'" data-i="'+i+'">'
+        + '<span class="gr-t">'+r.t+'</span><span class="gr-v">'+esc(r.v)+'</span></a>';
+    }).join('');
+    panel.style.display='block';
+  }
+  function go(i){
+    if(rows[i]){ location.href = rows[i].to; }
+  }
+
+  input.setAttribute('autocomplete','off');
+  input.addEventListener('input', function(){ cur=-1; paint(); });
+  input.addEventListener('focus', function(){ if(input.value.trim()) paint(); });
+  input.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowDown'){ e.preventDefault(); cur = Math.min(cur+1, rows.length-1); paint(); }
+    else if(e.key === 'ArrowUp'){ e.preventDefault(); cur = Math.max(cur-1, -1); paint(); }
+    else if(e.key === 'Enter'){
+      e.preventDefault();
+      if(cur > -1){ go(cur); return; }
+      var q = input.value.trim();
+      if(!q) return;
+      location.href = 'keywords.html?q=' + encodeURIComponent(q);
+    }
+    else if(e.key === 'Escape'){ panel.style.display='none'; input.blur(); }
+  });
+  document.addEventListener('click', function(e){
+    if(!host.contains(e.target)) panel.style.display='none';
+  });
+  document.addEventListener('keydown', function(e){
+    if((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === 'k'){
+      e.preventDefault(); input.focus(); input.select();
+    }
+  });
+
+  // 已经是结果页时，把 q 显示出来
+  try{
+    var uq = new URLSearchParams(location.search).get('q');
+    if(uq){ input.value = uq; }
+  }catch(e){}
+  }
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', init); } else { init(); }
+})();
+</script>
+<style id="gr-search-css">
+#grSug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--panel,#161B21);border:1px solid var(--line,#242C35);
+  border-radius:10px;box-shadow:0 18px 40px rgba(0,0,0,.55);z-index:600;overflow:hidden;display:none}
+#grSug .gr-row{display:flex;gap:10px;align-items:center;padding:8px 11px;text-decoration:none;color:var(--ink,#E7EAEE);font-size:12.5px}
+#grSug .gr-row:hover,#grSug .gr-row.on{background:rgba(53,208,224,.12)}
+#grSug .gr-t{flex:0 0 auto;font-size:10.5px;color:#35D0E0;border:1px solid #24515C;border-radius:5px;padding:1px 5px}
+#grSug .gr-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#grSug .gr-empty{padding:10px 12px;font-size:12px;color:#8A939E;line-height:1.6}
+#grSug .gr-empty b{color:#E7EAEE;font-weight:500}
+@media (max-width:860px){#grSug{position:fixed;left:12px;right:12px;top:auto}}
+</style>
+<script id="gr-why-js">
+(function(){
+  function init(){
+    if(!document.getElementById('gr-why-css')){
+      var st = document.createElement('style');
+      st.id = 'gr-why-css';
+      st.textContent = [
+        '[data-why]{cursor:help}',
+        '.why{display:inline-block;margin-left:6px;font-size:10px;color:#35D0E0;border:1px solid #24515C;border-radius:5px;padding:0 4px;line-height:15px;vertical-align:middle;cursor:pointer}',
+        '.why:hover{background:rgba(53,208,224,.14)}',
+        '#grWhyPop{position:absolute;z-index:9000;background:#161B21;border:1px solid #2C3742;border-radius:10px;color:#DDE3EA;',
+        'font-size:12px;line-height:1.7;padding:10px 12px;box-shadow:0 16px 36px rgba(0,0,0,.55)}',
+        '#grWhyPop b{color:#35D0E0;display:block;font-size:11px;margin-bottom:3px;font-weight:500}'
+      ].join('');
+      document.head.appendChild(st);
+    }
+    document.addEventListener('click', function(e){
+      var old = document.getElementById('grWhyPop');
+      var el = e.target.closest('[data-why]');
+      if(old) old.remove();
+      if(!el) return;
+      e.preventDefault(); e.stopPropagation();
+      var why = el.getAttribute('data-why');
+      if(!why) return;
+      var r = el.getBoundingClientRect();
+      var pop = document.createElement('div');
+      pop.id = 'grWhyPop';
+      pop.innerHTML = '<b>这个数字怎么来的</b>' + why.replace(/[<>]/g, '');
+      document.body.appendChild(pop);
+      var w = Math.min(300, window.innerWidth - 24);
+      pop.style.width = w + 'px';
+      var left = r.right + 10;
+      if(left + w > window.innerWidth - 10) left = Math.max(10, r.left - w - 10);
+      pop.style.left = left + 'px';
+      pop.style.top = Math.max(8, r.top + window.pageYOffset - 6) + 'px';
+    }, true);
+    window.addEventListener('scroll', function(){
+      var old = document.getElementById('grWhyPop'); if(old) old.remove();
+    }, { passive: true });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html" style="text-decoration:none;color:inherit"><i></i>GameRadar</a>
+  <label class="search"><span class="mono" style="color:#6F7883;font-size:12px">⌘K</span>
+    <input id="q" type="search" placeholder="搜词、游戏" autocomplete="off">
+  </label>
+  <span class="tsep"></span><!--GR-HEALTH--><a class="lamp bad grhealth" href="tasks.html" title="数据源健康度（2026-12-11 16:18）：正常 8 · 受阻 1 · 失败 4 · 未接入 4，点进任务中心看运行记录"><b></b><span class="full">采集 8 正常 · 1 受阻 · 4 失败 · 4 未接入</span><span class="short">采集 8/13</span></a><!--/GR-HEALTH-->
+  <div class="fresh" id="fresh"><b></b>数据截至 <span class="mono" id="freshT">—</span></div>
+  <button class="btn" type="button" id="multiBtn">多选 x</button>
+</header>
+
+<div class="shell">
+  <nav class="side">
+    <div class="grp">每天</div>
+    <a href="index.html"><span>概览</span><span class="n">01</span></a>
+    <a href="signal.html"><span>信号流</span><span class="n">02</span></a>
+    <a href="keywords.html"><span>需求词库</span><span class="n">03</span></a>
+    <div class="grp" style="margin-top:12px">按需</div>
+    <a href="games.html"><span>游戏档案</span><span class="n">04</span></a>
+    <a href="competitor.html"><span>竞品监控</span><span class="n">05</span></a>
+    <a href="board.html" class="on"><span>机会看板</span><span class="n">06</span></a>
+    <a href="tasks.html"><span>任务中心</span><span class="n">07</span></a>
+    <a href="settings.html"><span>设置</span><span class="n">08</span></a>
+    <div class="foot">数据截至 <span class="mono">12-11 13:55</span><br>机会看板 · 本页已实现</div>
+  </nav>
+
+  <main>
+    <div class="bhead">
+      <div>
+        <h1>机会看板</h1>
+        <div class="sub" id="sub"></div>
+      </div>
+    </div>
+
+    <div class="filters">
+      <span class="lab">按来源</span>
+      <div class="seg" id="segSrc">
+        <button data-v="all" class="on">全部<span class="c" id="cAll">0</span></button>
+        <button data-v="itch">itch<span class="c" id="cItch">0</span></button>
+        <button data-v="sitemap">竞品已覆盖<span class="c" id="cSmap">0</span></button>
+      </div>
+      <span style="flex:1"></span>
+      <button class="btn ghost" type="button" id="resetBtn">重置本页状态</button>
+    </div>
+
+    <div class="board" id="board"></div>
+  </main>
+</div>
+
+<div class="bulkbar" id="bulk">
+  <span class="cnt" id="bulkCnt">已选 0</span>
+  <button class="btn" data-b="brief">批量生成 brief</button>
+  <button class="btn" data-b="ignore">批量标记忽略</button>
+  <button class="btn" data-b="watch">批量加入监控</button>
+  <button class="btn ghost" data-b="clear">取消</button>
+</div>
+
+<div class="toast" id="toast"><span id="toastT"></span><button type="button" id="undo">撤销</button></div>
+
+<aside class="drawer" id="drawer">
+  <div class="dwhead">
+    <div>
+      <h2 id="dW">—</h2>
+      <div class="sub" id="dS"></div>
+    </div>
+    <button class="x" type="button" id="dClose">Esc</button>
+  </div>
+  <div class="dwbody" id="dBody"></div>
+  <div class="dwfoot">
+    <button class="btn primary" type="button" id="dProject">立项 p</button>
+    <button class="btn" type="button" id="dWatch">加入监控</button>
+    <button class="btn" type="button" id="dIgnore">标记忽略 i</button>
+    <button class="btn ghost" type="button" id="dSerp">打开 SERP</button>
+  </div>
+</aside>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <header><h3>立项 · 生成内容 brief</h3><button class="x" type="button" id="mClose">Esc</button></header>
+    <div class="body">
+      <div class="frow"><label>归属站点</label><input id="fSite" value="gamerdar.site" autocomplete="off"></div>
+      <div class="frow"><label>内容形态</label>
+        <select id="fType">
+          <option>单页简介</option><option>攻略长文</option><option>列表页</option>
+          <option>资料型页面</option><option>替代品页</option><option>入口页</option>
+        </select>
+      </div>
+      <div class="frow"><label>目标 URL</label><input id="fUrl" autocomplete="off"></div>
+      <div class="frow"><label>优先级</label>
+        <select id="fPri"><option>P0 · 本周做</option><option selected>P1 · 两周内</option><option>P2 · 排队</option></select>
+      </div>
+      <div class="sect"><h4>brief 预览</h4><span class="g" id="briefMeta"></span></div>
+      <div class="brief" id="briefBox">—</div>
+    </div>
+    <footer>
+      <span class="hint">立项后该词进入「立项」列，brief 可随时复制</span>
+      <button class="btn" type="button" id="mCopy">复制 brief</button>
+      <button class="btn primary" type="button" id="mOk">确认立项</button>
+    </footer>
+  </div>
+</div>
+
+<script id="board-data" type="application/json">{"generated_at": "2026-12-11 17:40", "score_rule": "阈值 80 优先立项 / 60–80 观察 / 60 以下折叠（PRD）", "items": [{"id": "f155c55e-0000-4000-8000-000000000000", "keyword": "GRANNY'S COUNTERATTACK", "game": "GRANNY'S COUNTERATTACK", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "谷歌趋势 5 年无记录；上架新、竞品无页，先观察，等出现搜索苗头再动。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "newest p1 上榜 · 1 hour ago", "confidence": "实测", "url": "https://letaocrystalore.itch.io/grannys-counterattack", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：无此词记录", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=GRANNY'S+COUNTERATTACK", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 0/0，首现 None，近 12 周 0"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "pending_short_window", "label": "待 30 天窗口核验", "n": 0, "nz": 0, "max": null, "first_nz": null, "l12": 0, "l52": 0, "last": null, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 0 天 · 谷歌 5 年无记录", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "b833cbb6-0000-4000-8000-000000000000", "keyword": "Corvus", "game": "Corvus", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "词有搜索量（近 12 周 64/100），但属泛词：关联 corvus corax、corvus belli、corvus black，不是这款游戏的搜索。热度不能按词面算，先观察。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "newest p1 上榜 · 1 hour ago", "confidence": "实测", "url": "https://grapeoctopus.itch.io/corvus", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：有量但属泛词", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Corvus", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 262/262，首现 2021-12-05，近 12 周 64；关联查询：corvus corax、corvus belli、corvus black"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "generic", "label": "谷歌趋势：有量但属泛词", "n": 262, "nz": 262, "max": 100, "first_nz": "2021-12-05", "l12": 64, "l52": 74, "last": 65, "related_top": ["corvus corax", "corvus belli", "corvus black", "corvus glaive", "corvus os"], "related_rising": ["ahli corvus:Breakout", "corvus btd6:Breakout", "ahli corvus perfume:Breakout", "corvus glaive marvel snap:Breakout", "corvus vodka:+1,400%"], "note": "泛词：关联 corvus corax（乌鸦学名）、corvus belli（兵棋公司），不是这款游戏"}, "trendLabel": "上架 0 天 · 首现 2021-12 · 近12周 64 · 有量 262 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "2fda4cc9-0000-4000-8000-000000000000", "keyword": "Deep Shift", "game": "Deep Shift", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "词有搜索量（近 12 周 28/100），但属泛词：关联 非游戏主题，不是这款游戏的搜索。热度不能按词面算，先观察。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "last-7-days p1 上榜 · 8 minutes ago", "confidence": "实测", "url": "https://jadelion321.itch.io/deep-shift", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：有量但属泛词", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Deep+Shift", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 261/262，首现 2021-12-05，近 12 周 28"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "generic", "label": "谷歌趋势：有量但属泛词", "n": 262, "nz": 261, "max": 100, "first_nz": "2021-12-05", "l12": 28, "l52": 49, "last": 16, "related_top": [], "related_rising": [], "note": "该词有稳定量，但无游戏相关关联查询，来源不明"}, "trendLabel": "上架 0 天 · 首现 2021-12 · 近12周 28 · 有量 261 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "f9386431-0000-4000-8000-000000000000", "keyword": "Ember Walker", "game": "Ember Walker", "intent": "待判断", "form": "待判断", "source": "itch", "status": "候选", "statusWhy": "近 12 周趋势 7/100，是这款游戏的搜索（非泛词）；上架 0 天、竞品 7 站 3,707 条 sitemap 未见专页，两条独立证据成立，进候选，等人工验证。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "newest p1 上榜 · 1 hour ago", "confidence": "实测", "url": "https://geller-12138.itch.io/ember-walker", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：近 12 周 7/100", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Ember+Walker", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 15/262，首现 2025-09-14，近 12 周 7"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "active", "label": "谷歌趋势：近 12 周 7/100", "n": 262, "nz": 15, "max": 100, "first_nz": "2025-09-14", "l12": 7, "l52": 17, "last": 12, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 0 天 · 首现 2025-09 · 近12周 7 · 有量 15 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "9b7e89ff-0000-4000-8000-000000000000", "keyword": "Factorra", "game": "Factorra", "intent": "待判断", "form": "待判断", "source": "itch", "status": "候选", "statusWhy": "近 12 周趋势 15/100，是这款游戏的搜索（非泛词）；上架 0 天、竞品 7 站 3,707 条 sitemap 未见专页，两条独立证据成立，进候选，等人工验证。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "last-7-days p1 上榜 · 6 minutes ago", "confidence": "实测", "url": "https://mangsang-bangjik.itch.io/factorra", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：近 12 周 15/100", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Factorra", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 2/262，首现 2026-10-11，近 12 周 15"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "active", "label": "谷歌趋势：近 12 周 15/100", "n": 262, "nz": 2, "max": 100, "first_nz": "2026-10-11", "l12": 15, "l52": 3, "last": 0, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 0 天 · 首现 2026-10 · 近12周 15 · 有量 2 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "268cb8f8-0000-4000-8000-000000000000", "keyword": "Flowarrow Prism Sort", "game": "Flowarrow Prism Sort", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "谷歌趋势 5 年只有 1 个点，等同无搜索；上架新、竞品无页，先观察，等出现搜索苗头再动。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "last-7-days p1 上榜 · 4 minutes ago", "confidence": "实测", "url": "https://yingamestudio.itch.io/flowarrow-prism-sort", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：仅 1 个点，等同无搜索", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Flowarrow+Prism+Sort", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 1/262，首现 2025-07-13，近 12 周 0"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "pending_short_window", "label": "待 30 天窗口核验", "n": 262, "nz": 1, "max": 100, "first_nz": "2025-07-13", "l12": 0, "l52": 0, "last": 0, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 0 天 · 首现 2025-07 · 近12周 0 · 有量 1 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "82b6fcc6-0000-4000-8000-000000000000", "keyword": "Green Thumb Cards - 30 Year Edition", "game": "Green Thumb Cards - 30 Year Edition", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "谷歌趋势 5 年只有 1 个点，等同无搜索；上架新、竞品无页，先观察，等出现搜索苗头再动。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "newest p1 上榜 · 1 hour ago", "confidence": "实测", "url": "https://wiszen.itch.io/green-thumb-cards", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：仅 1 个点，等同无搜索", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Green+Thumb+Cards+-+30+Year+Edition", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 1/262，首现 2023-12-10，近 12 周 0"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "pending_short_window", "label": "待 30 天窗口核验", "n": 262, "nz": 1, "max": 100, "first_nz": "2023-12-10", "l12": 0, "l52": 0, "last": 0, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 0 天 · 首现 2023-12 · 近12周 0 · 有量 1 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "f105d408-0000-4000-8000-000000000000", "keyword": "GSharp", "game": "GSharp", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "词有搜索量（近 12 周 40/100），但属泛词：关联 非游戏主题，不是这款游戏的搜索。热度不能按词面算，先观察。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "newest p1 上榜 · 1 hour ago", "confidence": "实测", "url": "https://cake-logic.itch.io/gsharp", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：有量但属泛词", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=GSharp", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 144/262，首现 2022-02-13，近 12 周 40"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "generic", "label": "谷歌趋势：有量但属泛词", "n": 262, "nz": 144, "max": 100, "first_nz": "2022-02-13", "l12": 40, "l52": 50, "last": 59, "related_top": [], "related_rising": [], "note": "泛词：关联编程语言/乐理，不是这款游戏"}, "trendLabel": "上架 0 天 · 首现 2022-02 · 近12周 40 · 有量 144 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "a9f92f90-0000-4000-8000-000000000000", "keyword": "Indy Treasure", "game": "Indy Treasure", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "谷歌趋势 5 年无记录；上架新、竞品无页，先观察，等出现搜索苗头再动。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "last-7-days p1 上榜 · 10 minutes ago", "confidence": "实测", "url": "https://ivander-ether.itch.io/indy-treasure", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：近 12 周 2/100", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Indy+Treasure", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 4/262，首现 2022-04-17，近 12 周 2"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "active", "label": "谷歌趋势：近 12 周 2/100", "n": 262, "nz": 4, "max": 100, "first_nz": "2022-04-17", "l12": 2, "l52": 0, "last": 10, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 0 天 · 首现 2022-04 · 近12周 2 · 有量 4 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "e919275b-0000-4000-8000-000000000000", "keyword": "La Vuelta 1986: Below the Radar", "game": "La Vuelta 1986: Below the Radar", "intent": "待判断", "form": "待判断", "source": "itch", "status": "候选", "statusWhy": "近 12 周趋势 8/100，是这款游戏的搜索（非泛词）；上架 0 天、竞品 7 站 3,707 条 sitemap 未见专页，两条独立证据成立，进候选，等人工验证。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "newest p1 上榜 · 1 hour ago", "confidence": "实测", "url": "https://vgagames.itch.io/la-vuelta-1986", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：近 12 周 8/100", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=La+Vuelta+1986:+Below+the+Radar", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 1/262，首现 2026-11-01，近 12 周 8"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "active", "label": "谷歌趋势：近 12 周 8/100", "n": 262, "nz": 1, "max": 100, "first_nz": "2026-11-01", "l12": 8, "l52": 2, "last": 0, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 0 天 · 首现 2026-11 · 近12周 8 · 有量 1 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "d90e215c-0000-4000-8000-000000000000", "keyword": "Pitch Panic: 3D Soccer Shooting Game", "game": "Pitch Panic: 3D Soccer Shooting Game", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "谷歌趋势 5 年只有 1 个点，等同无搜索；上架新、竞品无页，先观察，等出现搜索苗头再动。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "newest p1 上榜 · 1 hour ago", "confidence": "实测", "url": "https://coyotelikes.itch.io/pitch-panic", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：仅 1 个点，等同无搜索", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Pitch+Panic:+3D+Soccer+Shooting+Game", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 1/262，首现 2024-06-16，近 12 周 0"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "pending_short_window", "label": "待 30 天窗口核验", "n": 262, "nz": 1, "max": 100, "first_nz": "2024-06-16", "l12": 0, "l52": 0, "last": 0, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 0 天 · 首现 2024-06 · 近12周 0 · 有量 1 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "51b0a7cc-0000-4000-8000-000000000000", "keyword": "RaveVector", "game": "RaveVector", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "谷歌趋势 5 年无记录；上架新、竞品无页，先观察，等出现搜索苗头再动。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "last-7-days p1 上榜 · 16 minutes ago", "confidence": "实测", "url": "https://shamanfire24.itch.io/ravevector", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：无此词记录", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=RaveVector", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 0/0，首现 None，近 12 周 0"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "pending_short_window", "label": "待 30 天窗口核验", "n": 0, "nz": 0, "max": null, "first_nz": null, "l12": 0, "l52": 0, "last": null, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 0 天 · 谷歌 5 年无记录", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "e7b2605b-0000-4000-8000-000000000000", "keyword": "Shrink Big", "game": "Shrink Big", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "词有搜索量（近 12 周 61/100），但属泛词：关联 the big shrink、boonie bears the big shrink、how to shrink big hemorrhoid，不是这款游戏的搜索。热度不能按词面算，先观察。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "last-7-days p1 上榜 · 6 minutes ago", "confidence": "实测", "url": "https://kidsavage250.itch.io/shrink-big", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：有量但属泛词", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Shrink+Big", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 262/262，首现 2021-12-05，近 12 周 61；关联查询：the big shrink、boonie bears the big shrink、how to shrink big hemorrhoid"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "generic", "label": "谷歌趋势：有量但属泛词", "n": 262, "nz": 262, "max": 100, "first_nz": "2021-12-05", "l12": 61, "l52": 64, "last": 60, "related_top": ["the big shrink", "boonie bears the big shrink", "how to shrink big hemorrhoid"], "related_rising": ["how to shrink big hemorrhoid:+130%"], "note": "泛词：关联 the big shrink（动画片），不是这款游戏"}, "trendLabel": "上架 0 天 · 首现 2021-12 · 近12周 61 · 有量 262 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "3c5f4906-0000-4000-8000-000000000000", "keyword": "SMASH-A-KEYBOARD! WHACK-A-MOLE! Reece's Reign", "game": "SMASH-A-KEYBOARD! WHACK-A-MOLE! Reece's Reign", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "谷歌趋势 5 年只有 1 个点，等同无搜索；上架新、竞品无页，先观察，等出现搜索苗头再动。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "newest p1 上榜 · 1 hour ago", "confidence": "实测", "url": "https://clvrtrkr.itch.io/whack-off-kingdom-reeces-reign", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：仅 1 个点，等同无搜索", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=SMASH-A-KEYBOARD!+WHACK-A-MOLE!+Reece's+Reign", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 1/262，首现 2023-04-09，近 12 周 0"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "pending_short_window", "label": "待 30 天窗口核验", "n": 262, "nz": 1, "max": 100, "first_nz": "2023-04-09", "l12": 0, "l52": 0, "last": 0, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 0 天 · 首现 2023-04 · 近12周 0 · 有量 1 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "92002ba0-0000-4000-8000-000000000000", "keyword": "Star in the Shadows", "game": "Star in the Shadows", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "词有搜索量（近 12 周 43/100），但属泛词：关联 shadows in the starlight star wars、what we do in the shadows star mark proksch loves playing a，不是这款游戏的搜索。热度不能按词面算，先观察。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "newest p1 上榜 · 1 hour ago", "confidence": "实测", "url": "https://maystoso.itch.io/star-in-the-shadows", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：有量但属泛词", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Star+in+the+Shadows", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 251/262，首现 2021-12-05，近 12 周 43；关联查询：shadows in the starlight star wars、what we do in the shadows star mark proksch loves playing a"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "generic", "label": "谷歌趋势：有量但属泛词", "n": 262, "nz": 251, "max": 100, "first_nz": "2021-12-05", "l12": 43, "l52": 56, "last": 32, "related_top": ["shadows in the starlight star wars", "what we do in the shadows star mark proksch loves playing a"], "related_rising": ["shadows in the starlight star wars:Breakout", "what we do in the shadows star mark proksch loves playing a:Breakout"], "note": "泛词：关联 Star Wars、What We Do in the Shadows 剧集，不是这款游戏"}, "trendLabel": "上架 0 天 · 首现 2021-12 · 近12周 43 · 有量 251 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "dcbe8032-0000-4000-8000-000000000000", "keyword": "Tiggerville Racing", "game": "Tiggerville Racing", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "谷歌趋势 5 年只有 1 个点，等同无搜索；上架新、竞品无页，先观察，等出现搜索苗头再动。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "newest p1 上榜 · 1 hour ago", "confidence": "实测", "url": "https://ultramarine-feline.itch.io/tiggerville-racing", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：仅 1 个点，等同无搜索", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Tiggerville+Racing", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 1/262，首现 2023-03-12，近 12 周 0"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "pending_short_window", "label": "待 30 天窗口核验", "n": 262, "nz": 1, "max": 100, "first_nz": "2023-03-12", "l12": 0, "l52": 0, "last": 0, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 0 天 · 首现 2023-03 · 近12周 0 · 有量 1 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "2f58e4ff-0000-4000-8000-000000000000", "keyword": "Weird GP", "game": "Weird GP", "intent": "待判断", "form": "待判断", "source": "itch", "status": "候选", "statusWhy": "近 12 周趋势 20/100，是这款游戏的搜索（非泛词）；上架 0 天、竞品 7 站 3,707 条 sitemap 未见专页，两条独立证据成立，进候选，等人工验证。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "newest p1 上榜 · 1 hour ago", "confidence": "实测", "url": "https://oooubiooo.itch.io/weird-gp", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：近 12 周 20/100", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Weird+GP", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 32/262，首现 2022-05-22，近 12 周 20"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "active", "label": "谷歌趋势：近 12 周 20/100", "n": 262, "nz": 32, "max": 100, "first_nz": "2022-05-22", "l12": 20, "l52": 29, "last": 48, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 0 天 · 首现 2022-05 · 近12周 20 · 有量 32 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "53190bbe-0000-4000-8000-000000000000", "keyword": "WET CLAY", "game": "WET CLAY", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "词有搜索量（近 12 周 47/100），但属泛词：关联 wet clay cafe、plants for wet clay soil，不是这款游戏的搜索。热度不能按词面算，先观察。", "freshnessDays": 0, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "last-7-days p1 上榜 · 18 minutes ago", "confidence": "实测", "url": "https://booyaka101.itch.io/wet-clay", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：有量但属泛词", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=WET+CLAY", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 262/262，首现 2021-12-05，近 12 周 47；关联查询：wet clay cafe、plants for wet clay soil"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "generic", "label": "谷歌趋势：有量但属泛词", "n": 262, "nz": 262, "max": 100, "first_nz": "2021-12-05", "l12": 47, "l52": 57, "last": 37, "related_top": ["wet clay cafe", "plants for wet clay soil"], "related_rising": ["wet clay cafe:+3,050%"], "note": "泛词：关联 wet clay cafe、wet clay soil（陶艺/土壤），不是这款游戏"}, "trendLabel": "上架 0 天 · 首现 2021-12 · 近12周 47 · 有量 262 周", "ageDays": 0, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "6890e9ce-0000-4000-8000-000000000000", "keyword": "Clackrow", "game": "Clackrow", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "谷歌趋势 5 年只有 2 个点，等同无搜索；上架新、竞品无页，先观察，等出现搜索苗头再动。", "freshnessDays": 1, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "last-7-days p62 上榜 · 1 day ago", "confidence": "实测", "url": "https://sodacog.itch.io/clackrow", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：仅 2 个点，等同无搜索", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Clackrow", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 2/262，首现 2022-04-03，近 12 周 0"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "pending_short_window", "label": "待 30 天窗口核验", "n": 262, "nz": 2, "max": 100, "first_nz": "2022-04-03", "l12": 0, "l52": 0, "last": 0, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 1 天 · 首现 2022-04 · 近12周 0 · 有量 2 周", "ageDays": 1, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "4f363309-0000-4000-8000-000000000000", "keyword": "Hair Trouble", "game": "Hair Trouble", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "词有搜索量（近 12 周 17/100），但属泛词：关联 sims trouble hair、hair comes trouble、sims trouble hair cc，不是这款游戏的搜索。热度不能按词面算，先观察。", "freshnessDays": 1, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "last-7-days p62 上榜 · 1 day ago", "confidence": "实测", "url": "https://pitayapixelstudios.itch.io/hair-trouble", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：有量但属泛词", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Hair+Trouble", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 262/262，首现 2021-12-05，近 12 周 17；关联查询：sims trouble hair、hair comes trouble、sims trouble hair cc"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "generic", "label": "谷歌趋势：有量但属泛词", "n": 262, "nz": 262, "max": 100, "first_nz": "2021-12-05", "l12": 17, "l52": 32, "last": 12, "related_top": ["sims trouble hair", "hair comes trouble", "sims trouble hair cc"], "related_rising": ["sims trouble hair cc:+300%", "sims trouble hair:+200%", "hair comes trouble:+50%"], "note": "泛词：关联 The Sims 发型、hair comes trouble"}, "trendLabel": "上架 1 天 · 首现 2021-12 · 近12周 17 · 有量 262 周", "ageDays": 1, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "3d7d843e-0000-4000-8000-000000000000", "keyword": "ChessMorph", "game": "ChessMorph", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "谷歌趋势 5 年只有 1 个点，等同无搜索；上架新、竞品无页，先观察，等出现搜索苗头再动。", "freshnessDays": 2, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "last-7-days p120 上榜 · 2 days ago", "confidence": "实测", "url": "https://mildlycreativeusername.itch.io/chessmorph", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：仅 1 个点，等同无搜索", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=ChessMorph", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 1/262，首现 2025-10-19，近 12 周 0"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "pending_short_window", "label": "待 30 天窗口核验", "n": 262, "nz": 1, "max": 100, "first_nz": "2025-10-19", "l12": 0, "l52": 0, "last": 0, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 2 天 · 首现 2025-10 · 近12周 0 · 有量 1 周", "ageDays": 2, "ageRule": {"maxDays": 30, "pass": true}}, {"id": "69fb09bd-0000-4000-8000-000000000000", "keyword": "Ebb & Siege", "game": "Ebb & Siege", "intent": "待判断", "form": "待判断", "source": "itch", "status": "观察", "statusWhy": "谷歌趋势 5 年只有 1 个点，等同无搜索；上架新、竞品无页，先观察，等出现搜索苗头再动。", "freshnessDays": 2, "parts": {"demand": null, "gap": null, "fresh": null, "feas": null}, "evidence": [{"kind": "上游信号", "value": "last-7-days p120 上榜 · 2 days ago", "confidence": "实测", "url": "https://ebb-and-siege.itch.io/ebb-and-siege", "captured_at": "2026-12-11T13:55:00+08:00", "note": "itch 榜单实测上榜记录，证明它是刚上架的新游戏"}, {"kind": "竞品覆盖", "value": "7 站 3,707 条 sitemap 无匹配", "confidence": "实测", "url": "https://www.gamezebo.com/sitemap.xml", "captured_at": "2026-12-11T13:55:00+08:00", "note": "已比对 7 站（silvergames 全量 + 其余 6 站各 300 条样本）；不等于全站没有"}, {"kind": "谷歌趋势", "value": "谷歌趋势：仅 1 个点，等同无搜索", "confidence": "实测", "url": "https://trends.google.com/trends/explore?q=Ebb+&+Siege", "captured_at": "2026-12-11T17:40:00+08:00", "note": "5 年全球周度序列：有量点 1/262，首现 2023-01-22，近 12 周 0"}], "competitor": {"domain": "", "hasPage": false, "pages": 0, "urls": [], "checked": true, "scope": "7 站 3,707 条", "note": "已比对 7 站 3,707 条，未见专页（不等于全站没有，样本覆盖有限）"}, "total": null, "coverage": "—", "missing": ["需求", "缺口"], "project": null, "serp": null, "trend": {"verdict": "pending_short_window", "label": "待 30 天窗口核验", "n": 262, "nz": 1, "max": 100, "first_nz": "2023-01-22", "l12": 0, "l52": 0, "last": 0, "related_top": [], "related_rising": [], "note": ""}, "trendLabel": "上架 2 天 · 首现 2023-01 · 近12周 0 · 有量 1 周", "ageDays": 2, "ageRule": {"maxDays": 30, "pass": true}}], "competitor_scope": "7 站 3,707 条"}</script>
+<script>
+(function(){
+  var D = JSON.parse(document.getElementById('board-data').textContent);
+  var ITEMS = D.items;
+/* 08 设置：自定义权重（本机），缺项不计入分母，与构建脚本同一算法 */
+(function(){
+  var s={}; try{ s=JSON.parse(localStorage.getItem('gr-settings-v1')||'{}')||{}; }catch(e){ s={}; }
+  var W=s.weights; if(!W) return;
+  var KS=['demand','gap','fresh','feas'];
+  function sc(p){ var n=0,d=0; for(var j=0;j<4;j++){ var k=KS[j], v=p?p[k]:null, w=W[k]; if(v==null||!w) continue; n+=w*v; d+=w; } return d?Math.round(n/d):null; }
+  ITEMS.forEach(function(x){ if(x&&x.parts){ var v=sc(x.parts); if(v!=null) x.total=v; } });
+})();
+
+  var COLS = ['候选','观察','验证','立项','已上线'];
+  var KEY = 'gr-board-v1';
+  var store = {};
+  try { store = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ store = {}; }
+
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
+  function st(i){ var s = store[i]; return (s && s.s) || (ITEMS[i].status === '候选' ? '候选' : (ITEMS[i].status === '已上线' ? '已上线' : '观察')); }
+  function setSt(i,v,extra){ store[i] = Object.assign({}, store[i], {s:v}, extra||{}); save(); if(window.GRDB && GRDB.on && ITEMS[i] && ITEMS[i].id){ GRDB.setKeywordStatus(ITEMS[i].id, v==='观察'?'待观察':v); } }
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+  var fSrc='all', multi=false, sel={}, cur=-1, undoBuf=null, undoIdx=-1;
+
+  document.getElementById('sub').textContent =
+    ITEMS.length + ' 个词 · 候选 ' + ITEMS.filter(function(x){return x.status==='候选'}).length + ' · 观察 ' + ITEMS.filter(function(x){return x.status==='观察'}).length;
+  document.getElementById('freshT').textContent = D.generated_at;
+
+  function pass(x){
+    var s = st(x.__i);
+    if(fSrc!=='all' && x.source!==fSrc) return false;
+    var q = document.getElementById('q').value.trim().toLowerCase();
+    if(q && (x.keyword+' '+x.game).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  }
+
+  function render(){
+    var byCol = {}; COLS.forEach(function(c){ byCol[c]=[]; });
+    ITEMS.forEach(function(x){
+      var s = st(x.__i);
+      if(!byCol[s]) byCol[s]=[];
+      if(pass(x)) byCol[s].push(x);
+    });
+    ['候选','观察','验证','立项','已上线','忽略'].forEach(function(c){ if(!byCol[c]) byCol[c]=[]; });
+    var order = ['候选','观察','验证','立项','已上线'];
+    var html = order.map(function(c){
+      var list = byCol[c].slice().sort(function(a,b){ return (a.freshnessDays==null?1e9:a.freshnessDays)-(b.freshnessDays==null?1e9:b.freshnessDays); });
+      return '<section class="col" data-col="'+c+'">'
+        + '<header><span class="k">'+c+'</span><span class="n">'+list.length+'</span></header>'
+        + '<div class="cards">'
+        + (list.length ? list.map(function(x){
+            var i = x.__i, checked = !!sel[i];
+            return '<div class="card'+(i===cur?' sel':'')+(checked?' checked':'')+'" draggable="true" data-i="'+i+'">'
+              + '<span class="ck"></span>'
+              + '<div class="w">'+esc(x.keyword)+'</div>'
+              + '<div class="m"><span class="tag src">'+x.source+'</span>'
+              + (!x.competitor || !x.competitor.checked ? '<span class="tag">竞品未查</span>' : (x.competitor.hasPage ? '<span class="tag gap">竞品已覆盖</span>' : '<span class="tag">竞品未发现</span>'))
+              + '<span class="tag">'+(x.freshnessDays==null?'—':(x.freshnessDays===0?'今天':x.freshnessDays+' 天'))+'</span>'
+              + '<button class="more" type="button" data-more="'+i+'">⋯</button>'
+              + '</div></div>';
+          }).join('') : '<div class="none">空</div>')
+        + '</div></section>';
+    }).join('');
+    document.getElementById('board').innerHTML = html;
+    document.getElementById('cAll').textContent = ITEMS.length;
+    document.getElementById('cItch').textContent = ITEMS.filter(function(x){return x.source==='itch'}).length;
+    document.getElementById('cSmap').textContent = ITEMS.filter(function(x){return x.source==='sitemap'}).length;
+    var n = Object.keys(sel).filter(function(k){return sel[k]}).length;
+    document.getElementById('bulkCnt').textContent = '已选 ' + n;
+    document.getElementById('bulk').classList.toggle('on', multi && n>0);
+  }
+
+  function toast(msg, undoFn){
+    var t = document.getElementById('toast');
+    document.getElementById('toastT').textContent = msg;
+    document.getElementById('undo').style.display = undoFn ? '' : 'none';
+    undoBuf = undoFn || null;
+    t.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ t.classList.remove('on'); undoBuf=null; }, 5000);
+  }
+  document.getElementById('undo').onclick = function(){
+    if(undoBuf) undoBuf();
+    undoBuf = null; document.getElementById('toast').classList.remove('on');
+  };
+
+  function move(i, to){
+    var from = st(i);
+    if(from===to) return;
+    if(to==='立项' && from!=='验证'){ toast('必须先到「验证」才能立项：未验证的词不进立项'); return; }
+    setSt(i,to);
+    render();
+    if(cur===i) openDrawer(i);
+    toast('「'+ITEMS[i].keyword.slice(0,18)+'…」 '+from+' → '+to, function(){ setSt(i,from); render(); if(cur===i) openDrawer(i); });
+  }
+
+  // 拖拽
+  var board = document.getElementById('board');
+  board.addEventListener('dragstart', function(e){
+    var c = e.target.closest('.card'); if(!c) return;
+    e.dataTransfer.setData('text/plain', c.getAttribute('data-i'));
+    e.dataTransfer.effectAllowed='move';
+  });
+  board.addEventListener('dragover', function(e){
+    var col = e.target.closest('.col'); if(!col) return;
+    e.preventDefault();
+    Array.prototype.forEach.call(board.querySelectorAll('.col.drag'),function(x){x.classList.remove('drag')});
+    col.classList.add('drag');
+  });
+  board.addEventListener('dragleave', function(e){
+    var col = e.target.closest('.col');
+    if(col && !col.contains(e.relatedTarget)) col.classList.remove('drag');
+  });
+  board.addEventListener('drop', function(e){
+    var col = e.target.closest('.col'); if(!col) return;
+    e.preventDefault(); col.classList.remove('drag');
+    var i = +e.dataTransfer.getData('text/plain');
+    if(isNaN(i)) return;
+    move(i, col.getAttribute('data-col'));
+  });
+
+  // 点击 / 菜单
+  board.addEventListener('click', function(e){
+    var mb = e.target.closest('[data-more]');
+    if(mb){ e.stopPropagation(); openMenu(+mb.getAttribute('data-more'), mb); return; }
+    var c = e.target.closest('.card'); if(!c) return;
+    var i = +c.getAttribute('data-i');
+    if(multi){ sel[i]=!sel[i]; render(); return; }
+    openDrawer(i);
+  });
+  function openMenu(i, anchor){
+    closeMenu();
+    var m = document.createElement('div');
+    m.className='menu';
+    m.innerHTML = ['候选','观察','验证','立项','已上线','忽略'].map(function(c){
+      var dis = (c==='立项' && st(i)!=='验证') ? ' disabled' : '';
+      return '<button type="button" data-to="'+c+'"'+dis+'>移到 '+c+'</button>';
+    }).join('') + '<button type="button" data-to="__drawer">打开详情</button>';
+    document.body.appendChild(m);
+    var r = anchor.getBoundingClientRect();
+    m.style.left = Math.min(r.left-100, window.innerWidth-160)+'px';
+    m.style.top = (r.bottom+6)+'px';
+    m.addEventListener('click', function(ev){
+      var b = ev.target.closest('button'); if(!b) return;
+      var to = b.getAttribute('data-to');
+      closeMenu();
+      if(to==='__drawer'){ openDrawer(i); return; }
+      if(to==='忽略'){ setSt(i,'忽略'); render(); toast('已标记忽略（不进五列，仍可从词库找回）', function(){ setSt(i, ITEMS[i].status==='候选'?'候选':'观察'); render(); }); return; }
+      move(i,to);
+    });
+    window.__menu = m;
+  }
+  function closeMenu(){ if(window.__menu){ window.__menu.remove(); window.__menu=null; } }
+  document.addEventListener('click', function(e){ if(!e.target.closest('.menu') && !e.target.closest('[data-more]')) closeMenu(); });
+
+  // 抽屉
+  function openDrawer(i){
+    cur = i;
+    var x = ITEMS[i];
+    document.getElementById('dW').textContent = x.keyword;
+    document.getElementById('dS').textContent = x.game + ' · ' + x.intent + ' · ' + x.form + ' · 当前「' + st(i) + '」';
+    var p = x.parts || {};
+    function bar(k,label,val){
+      if(val==null) return '<div class="part"><span>'+label+'</span><div class="bar na" title="无数据"></div><span class="v">无数据</span></div>';
+      return '<div class="part"><span>'+label+'</span><div class="bar"><i style="width:'+Math.max(0,Math.min(100,val))+'%"></i></div><span class="v">'+val+'</span></div>';
+    }
+    var ev = (x.evidence||[]).map(function(e){
+      return '<div class="ev"><div class="k">'+esc(e.kind)+' · '+esc(e.confidence)+'</div>'
+        + '<div class="v">'+esc(e.value)+'</div>'
+        + (e.note?'<div class="n">'+esc(e.note)+'</div>':'')
+        + '<div class="meta">'+esc(e.captured_at||'')+' · '+esc(e.url||'')+'</div></div>';
+    }).join('');
+    var proj = store[i] && store[i].p;
+    document.getElementById('dBody').innerHTML =
+      '<div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:13px;color:#A7B0BA">'+esc(x.source||'itch')+' · 上架 '+(x.freshnessDays==null?'—':(x.freshnessDays===0?'今天':x.freshnessDays+' 天'))+'</span></div>'
+      + '<div class="sect"><h4>证据链</h4><span class="g">'+(x.evidence||[]).length+' 条 · 至少 2 条才进候选</span></div>'
+      + (ev||'<div class="none">无证据</div>')
+      + (x.statusWhy?'<div class="sect"><h4>为什么在这个状态</h4></div><div style="font-size:12px;color:#A7B0BA">'+esc(x.statusWhy)+'</div>':'')
+      + (proj?'<div class="sect"><h4>已立项</h4><span class="g">'+esc(proj.site)+' · '+esc(proj.type)+' · '+esc(proj.pri)+'</span></div>'
+             +'<div class="brief">'+esc(proj.brief||'')+'</div>':'')
+      + '<div class="sect"><h4>状态</h4><span class="g">拖动卡片或点 ⋯ 改</span></div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap">'+COLS.map(function(c){
+          var on = st(i)===c;
+          return '<button class="btn'+(on?' primary':'')+'" type="button" data-go="'+c+'">'+c+'</button>';
+        }).join('')+'</div>';
+    document.getElementById('dBody').querySelectorAll('[data-go]').forEach(function(b){
+      b.onclick=function(){ move(i,b.getAttribute('data-go')); };
+    });
+    document.getElementById('drawer').classList.add('open');
+    render();
+  }
+  function closeDrawer(){ document.getElementById('drawer').classList.remove('open'); cur=-1; render(); }
+  document.getElementById('dClose').onclick=closeDrawer;
+  document.getElementById('dSerp').onclick=function(){
+    if(cur<0) return;
+    window.open('https://html.duckduckgo.com/html/?q='+encodeURIComponent(ITEMS[cur].keyword),'_blank');
+  };
+  document.getElementById('dIgnore').onclick=function(){
+    if(cur<0) return; var i=cur, prev=st(i);
+    setSt(i,'忽略'); render(); toast('已标记忽略', function(){ setSt(i,prev); render(); });
+  };
+  document.getElementById('dWatch').onclick=function(){ toast('已加入监控（本版仅本机记录，未落库）'); };
+
+  // 立项弹窗
+  var projIdx = -1;
+  document.getElementById('dProject').onclick=function(){ if(cur>=0) openProject(cur); };
+  function slug(s){
+    return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60) || 'page';
+  }
+  function openProject(i){
+    var _st = st(i);
+    if(_st !== '验证' && _st !== '立项'){ toast('必须先到「验证」才能立项：未验证的词不进立项'); return; }
+    projIdx = i;
+    var x = ITEMS[i];
+    document.getElementById('fType').value = x.form && ['单页简介','攻略长文','列表页','资料型页面','替代品页','入口页'].indexOf(x.form)>=0 ? x.form : '单页简介';
+    document.getElementById('fUrl').value = '/' + slug(x.game) + '/' + slug(x.keyword.replace(x.game,'').trim()||x.intent);
+    document.getElementById('modal').classList.add('on');
+    buildBrief();
+  }
+  document.getElementById('mClose').onclick=function(){ document.getElementById('modal').classList.remove('on'); };
+  ['fSite','fType','fUrl','fPri'].forEach(function(id){ document.getElementById(id).oninput = buildBrief; document.getElementById(id).onchange = buildBrief; });
+
+  var H2 = {
+    '认知': ['这是什么类型的游戏','一局大概多久、难度如何','要不要下载：能不能直接在浏览器里玩','适合谁、不适合谁','和同类游戏的实际差别','常见问题（存档 / 广告 / 手机能不能玩）'],
+    '玩法': ['开局怎么上手：前 10 分钟做什么','核心机制的三个关键点','卡关时最有效的几种解法','进阶技巧与效率路线','常见失败原因','和同类玩法的手感差别'],
+    '查询': ['在哪能直接开玩（免安装入口）','基础规则与操作说明','关卡 / 模式一览','难点与通关思路','常见问题与错误排查','有没有作弊码或解锁内容'],
+    '替代': ['为什么要找替代品','第一个替代：玩法最接近的一款','第二个替代：更轻量、上手更快的一款','第三个替代：内容量更大的一款','对比表：上手难度 / 时长 / 是否需要下载','从替代品回到原作的入口'],
+    '获取': ['现在能玩到的版本','直接开玩入口（H5 / 免安装）','手机端能不能玩','需要准备什么（账号 / 插件 / 权限）','打不开时的排查顺序','同类可替代的入口']
+  };
+  function briefFor(i, o){
+    o = o || {};
+    var x = ITEMS[i]; if(!x) return null;
+    var site = o.site != null ? o.site : (document.getElementById('fSite').value.trim() || 'gamerdar.site');
+    var type = o.type != null ? o.type : document.getElementById('fType').value;
+    var url  = o.url  != null ? o.url  : document.getElementById('fUrl').value.trim();
+    var pri  = o.pri  != null ? o.pri  : document.getElementById('fPri').value;
+    var game = x.game, intent = x.intent;
+    var title = {
+      '认知': game + ' 是什么：玩法、时长与能不能直接开玩',
+      '玩法': game + ' 怎么玩：开局思路与过关技巧',
+      '查询': game + ' 攻略：规则、关卡与常见问题',
+      '替代': game + ' 同类游戏推荐：能直接开玩的替代品',
+      '获取': game + ' 在哪玩：免安装入口与打不开的排查'
+    }[intent] || (game + ' 怎么玩：规则、入口与常见问题');
+    var h2 = H2[intent] || H2['查询'];
+    var ev = (x.evidence||[]).map(function(e){ return '- ' + e.kind + '：' + e.value + '（' + e.confidence + '，' + (e.captured_at||'') + '）'; }).join('\n');
+    var links = (x.competitor && x.competitor.hasPage && x.competitor.urls.length)
+      ? x.competitor.urls.slice(0,3).map(function(u){ return '- ' + u; }).join('\n')
+      : '- 暂无（竞品 ' + (x.competitor?x.competitor.domain:'—') + ' 未覆盖此游戏，属空白位）';
+    var brief = [
+      '【建议标题】' + title,
+      '【H1】' + title,
+      '',
+      '【H2 骨架】',
+      h2.map(function(t,k){ return (k+1) + '. ' + t; }).join('\n'),
+      '',
+      '【素材清单】',
+      '- 实机截图 ≥ 8 张（开局 / 中段 / 结算各 2 张以上）',
+      '- 主视觉或封面 1 张（用 itch 项目页原图，标注来源）',
+      '- 实测记录：单局时长、是否需登录、手机端表现',
+      '- 竞品对照：' + (x.competitor?x.competitor.domain:'—') + ' 上同类页面的结构差异',
+      '- 同义词组 5–10 个（用于正文自然覆盖，不堆砌）',
+      '',
+      '【可内链的已有页面】',
+      links,
+      '',
+      '【立项信息】',
+      '站点：' + site + '　形态：' + type + '　目标 URL：' + url + '　优先级：' + pri,
+      '',
+      '【证据留档】',
+      ev
+    ].join('\n');
+    return {text: brief, intent: intent, h2n: h2.length};
+  }
+  function buildBrief(){
+    var i = projIdx; if(i<0) return;
+    var r = briefFor(i); if(!r) return;
+    document.getElementById('briefBox').textContent = r.text;
+    document.getElementById('briefMeta').textContent = r.intent + ' · ' + r.h2n + ' 个 H2';
+    var hf = document.getElementById('buildBrief'); if(hf) hf.value = r.text;
+  }
+  document.getElementById('mCopy').onclick=function(){
+    var t = document.getElementById('briefBox').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){
+      toast('brief 已复制');
+    }).catch(function(){
+      toast('浏览器不允许自动复制，请手动全选复制');
+    });
+  };
+  document.getElementById('mOk').onclick=function(){
+    var i = projIdx; if(i<0) return;
+    var p = {
+      site: document.getElementById('fSite').value.trim(),
+      type: document.getElementById('fType').value,
+      url: document.getElementById('fUrl').value.trim(),
+      pri: document.getElementById('fPri').value,
+      brief: document.getElementById('briefBox').textContent
+    };
+    var prev = st(i);
+    setSt(i,'立项',{p:p});
+    if(window.GRDB && GRDB.on && ITEMS[i] && ITEMS[i].id){ GRDB.upsertProject({keyword_id: ITEMS[i].id, site: p.site || null, content_type: p.type, target_url: p.url || null, priority: (p.pri||'P1').slice(0,2), brief: {text: p.brief}, status: '立项'}); }
+    document.getElementById('modal').classList.remove('on');
+    render(); if(cur===i) openDrawer(i);
+    toast('已立项：'+ p.site + ' · ' + p.pri, function(){ setSt(i,prev,{p:null}); render(); if(cur===i) openDrawer(i); });
+  };
+
+  // 多选
+  document.getElementById('multiBtn').onclick=function(){
+    multi=!multi; sel={}; this.classList.toggle('primary',multi); document.body.classList.toggle('multi',multi); render();
+  };
+  document.getElementById('bulk').addEventListener('click',function(e){
+    var b=e.target.closest('[data-b]'); if(!b) return;
+    var act=b.getAttribute('data-b');
+    var ids=Object.keys(sel).filter(function(k){return sel[k]}).map(Number);
+    if(act==='clear'){ sel={}; multi=false; document.body.classList.remove('multi'); document.getElementById('multiBtn').classList.remove('primary'); render(); return; }
+    if(!ids.length) return;
+    if(act==='ignore'){ ids.forEach(function(i){ setSt(i,'忽略'); }); toast('已忽略 '+ids.length+' 个词'); }
+    if(act==='watch'){ ids.forEach(function(i){ setSt(i, st(i), {watch:true}); }); toast('已加入监控 '+ids.length+' 个词（本版仅本机记录）'); }
+    if(act==='brief'){
+      var parts = ids.map(function(i){
+        var r = briefFor(i); return r ? r.text : null;
+      }).filter(Boolean);
+      if(!parts.length){ toast('选中的卡片没有可生成的词'); }
+      else {
+        var txt = parts.join('\n\n' + new Array(41).join('-') + '\n\n');
+        var oldp = document.getElementById('bpanel'); if(oldp) oldp.remove();
+        var pnl = document.createElement('div'); pnl.id = 'bpanel';
+        pnl.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(6,9,12,.74);display:flex;align-items:center;justify-content:center;padding:16px';
+        var bx = document.createElement('div');
+        bx.style.cssText = 'background:#141A20;border:1px solid #2C3742;border-radius:10px;width:min(760px,94vw);max-height:84vh;display:flex;flex-direction:column';
+        bx.innerHTML = '<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #222B34;flex-wrap:wrap">'
+          + '<b style="font-size:14px">批量 brief · ' + parts.length + ' 个词</b>'
+          + '<span style="color:#6F7883;font-size:11.5px">按当前站点/形态/优先级生成</span>'
+          + '<span style="flex:1"></span>'
+          + '<button class="btn primary" type="button" id="bpcopy">复制全部</button>'
+          + '<button class="btn" type="button" id="bpclose">关闭</button></div>'
+          + '<pre id="bptext" style="margin:0;padding:14px;overflow:auto;white-space:pre-wrap;font-family:var(--mono);font-size:11.5px;color:#A7B0BA;line-height:1.6"></pre>';
+        pnl.appendChild(bx); document.body.appendChild(pnl);
+        document.getElementById('bptext').textContent = txt;
+        document.getElementById('bpclose').onclick = function(){ pnl.remove(); };
+        document.getElementById('bpcopy').onclick = function(){
+          (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
+            .then(function(){ toast('已复制 ' + parts.length + ' 个词的 brief'); })
+            .catch(function(){ toast('浏览器不允许自动复制，请手动选中复制'); });
+        };
+        pnl.addEventListener('click', function(e){ if(e.target === pnl) pnl.remove(); });
+      }
+    }
+    sel={}; render();
+  });
+
+  // 筛选
+  document.getElementById('segSrc').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    fSrc=b.getAttribute('data-v');
+    Array.prototype.forEach.call(this.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});
+    render();
+  });
+  document.getElementById('resetBtn').onclick=function(){
+    store={}; save(); sel={}; cur=-1; render(); toast('本页状态已重置回初始（候选 / 观察）');
+  };
+  document.getElementById('q').addEventListener('input', render);
+
+  // 键盘
+  document.addEventListener('keydown',function(e){
+    if(e.target.matches('input,select,textarea')) { if(e.key==='Escape') e.target.blur(); return; }
+    if(e.key==='Escape'){ closeMenu(); document.getElementById('modal').classList.remove('on'); closeDrawer(); return; }
+    if(cur>=0){
+      if(e.key==='p'){ openProject(cur); }
+      if(e.key==='i'){ document.getElementById('dIgnore').click(); }
+      return;
+    }
+    if(e.key==='x'){ document.getElementById('multiBtn').click(); return; }
+    if(e.key==='j'||e.key==='k'){
+      e.preventDefault();
+      var cards=[].slice.call(document.querySelectorAll('.card'));
+      if(!cards.length) return;
+      var idx = cards.findIndex(function(c){return +c.getAttribute('data-i')===cur});
+      idx = e.key==='j' ? Math.min(cards.length-1, idx+1) : Math.max(0, idx-1);
+      openDrawer(+cards[idx].getAttribute('data-i'));
+    }
+  });
+
+  ITEMS.forEach(function(x,k){ x.__i=k; });
+  render();
+  if(!Object.keys(store).length){
+    // 首次进入给一条提示，说明初始状态是怎么来的
+    var _c = ITEMS.filter(function(x){return st(ITEMS.indexOf(x))==='候选'}).length;
+    toast('初始状态由词库带出：候选 ' + _c + ' / 观察 ' + (ITEMS.length - _c) + '，拖动即可改，刷新不丢');
+  }
+})();
+</script>
+<!--GR-SCROLL-WRAP-->
+<script>
+(function(){
+  function wrap(){
+    document.querySelectorAll('table').forEach(function(t){
+      var p=t.parentElement;
+      if(!p||p.classList.contains('gr-scroll'))return;
+      var d=document.createElement('div');d.className='gr-scroll';
+      p.insertBefore(d,t);d.appendChild(t);
+    });
+  }
+  if(document.readyState==='complete')wrap();else window.addEventListener('load',wrap);
+  setTimeout(wrap,700);
+})();
+</script>
+<!--GR-DB-->
+<script>window.GR_DB = window.GR_DB || {url:"", key:""};</script>
+<script>
+/* GameRadar 数据层 v1
+ * 读：页面仍用发布时内嵌的快照（快、离线可用、白屏风险为零）
+ * 写：直连 Postgres 的 REST 接口（Supabase PostgREST），失败进本地队列，恢复网络后自动补发
+ * 未配置 GR_DB 时全部退化为「只写本机」，页面行为和现在完全一致
+ */
+(function (w) {
+  var CFG = w.GR_DB || {};
+  var ON = !!(CFG.url && CFG.key);
+  var QKEY = 'gr-wq-v1';
+
+  function load() {
+    try { return JSON.parse(w.localStorage.getItem(QKEY) || '[]'); } catch (e) { return []; }
+  }
+  function save(a) {
+    try { w.localStorage.setItem(QKEY, JSON.stringify(a)); } catch (e) {}
+  }
+  function endpoint(table, query) {
+    return CFG.url.replace(/\/+$/, '') + '/rest/v1/' + table + (query ? '?' + query : '');
+  }
+  function headers(json, prefer) {
+    var h = {
+      apikey: CFG.key,
+      Accept: 'application/json'
+    };
+    if (json) h['Content-Type'] = 'application/json';
+    h.Prefer = prefer || (CFG.prefer !== false ? 'return=representation' : '');
+    return h;
+  }
+
+  function req(method, table, query, body, prefer) {
+    var opt = { method: method, headers: headers(!!body, prefer) };
+    if (body) opt.body = JSON.stringify(body);
+    return w.fetch(endpoint(table, query), opt).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          var err = new Error(method + ' ' + table + ' → ' + r.status + ' ' + t.slice(0, 180));
+          err.status = r.status;
+          throw err;
+        });
+      }
+      return r.status === 204 ? null : r.json().catch(function () { return null; });
+    });
+  }
+
+  function enqueue(op) {
+    var a = load();
+    // 同一行的同一字段反复改，只留最后一次，别在队列里堆 200 条
+    a = a.filter(function (x) {
+      return !(x.method === op.method && x.table === op.table && x.query === op.query);
+    });
+    a.push(op);
+    if (a.length > 300) a = a.slice(-300);
+    save(a);
+  }
+
+  function flush() {
+    if (!ON) return Promise.resolve({ done: 0, left: load().length });
+    var a = load(), left = [], done = 0;
+    return a.reduce(function (chain, op) {
+      return chain.then(function () {
+        return req(op.method, op.table, op.query, op.body).then(
+          function () { done++; },
+          function (e) {
+            // 4xx 是参数问题，重发也没用，直接丢；5xx / 断网才留着
+            if (!(e.status && e.status >= 400 && e.status < 500)) left.push(op);
+          }
+        );
+      });
+    }, Promise.resolve()).then(function () {
+      save(left);
+      return { done: done, left: left.length };
+    });
+  }
+
+  function write(method, table, query, body, prefer) {
+    if (!ON) return Promise.resolve({ ok: false, offline: true });
+    return req(method, table, query, body, prefer).then(
+      function (d) { return { ok: true, data: d }; },
+      function (e) {
+        if (!(e.status && e.status >= 400 && e.status < 500)) {
+          enqueue({ method: method, table: table, query: query, body: body, at: Date.now() });
+          return { ok: false, queued: true, error: e.message };
+        }
+        return { ok: false, error: e.message };
+      }
+    );
+  }
+
+  w.GRDB = {
+    on: ON,
+    status: function () { return { on: ON, queued: load().length, url: CFG.url || '' }; },
+    flush: function () { return flush(); },
+    setKeywordStatus: function (id, status) {
+      return write('PATCH', 'keywords', 'id=eq.' + id, { status: status });
+    },
+    patchKeyword: function (id, fields) {
+      return write('PATCH', 'keywords', 'id=eq.' + id, fields);
+    },
+    addProject: function (row) {
+      return write('POST', 'projects', '', row);
+    },
+    // 同一个词只该有一条立项记录，重复确认时按 keyword_id 合并而不是报 409
+    upsertProject: function (row) {
+      return write('POST', 'projects', 'on_conflict=keyword_id', row,
+        'resolution=merge-duplicates,return=representation');
+    },
+    patchProject: function (id, fields) {
+      return write('PATCH', 'projects', 'id=eq.' + id, fields);
+    },
+    addEvidence: function (row) {
+      return write('POST', 'keyword_evidence', '', row);
+    },
+    saveWeights: function (weights) {
+      return write('PATCH', 'settings', 'id=eq.1', { weights: weights });
+    },
+    setSignalHandled: function (id, handled) {
+      return write('PATCH', 'signals', 'id=eq.' + id, {
+        handled: handled, handled_at: new Date().toISOString()
+      });
+    }
+  };
+
+  if (ON) {
+    w.addEventListener('online', function () { flush(); });
+    setTimeout(function () { flush(); }, 1500);
+  }
+})(window);
+</script>
+<!--/GR-DB-->
+<div id="gr-v3-tabs">
+<nav class="grtabs" id="grtabs">
+  <a href="index.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5"/></svg>概览</a>
+  <a href="signal.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 14l4-5 4 3 4-7 6 8"/></svg>信号流</a>
+  <a href="keywords.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h16M4 18h10"/></svg>词库</a>
+  <a href="board.html" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg>看板</a>
+  <button class="gtab" type="button" id="grmore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>更多</button>
+</nav>
+<div class="grmask" id="grmask"></div>
+<div class="grsheet" id="grsheet">
+  <a href="games.html">游戏档案</a><a href="competitor.html">竞品监控</a>
+  <a href="tasks.html">任务中心</a><a href="settings.html">设置</a>
+</div>
+<script>
+(function(){var b=document.getElementById('grmore'),s=document.getElementById('grsheet'),m=document.getElementById('grmask');
+function t(o){s.classList.toggle('open',o);m.classList.toggle('open',o)}
+if(b){b.onclick=function(e){e.stopPropagation();t(!s.classList.contains('open'))}}
+if(m){m.onclick=function(){t(false)}}
+document.addEventListener('click',function(e){if(s.classList.contains('open')&&!s.contains(e.target)&&e.target!==b)t(false)});
+})();
+</script>
+</div></body>
+</html>
