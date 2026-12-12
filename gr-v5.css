@@ -1,0 +1,181 @@
+/* ============================================================
+   GameRadar · v5 「Aurora Flat」
+   v4（Neutral Pro）之上的配色层：E 版浅底结构 + F 版靛紫强调
+   原则：不用任何渐变、不用半透明白、强调色只给一个角色
+   只做覆盖，不改 DOM（唯一的 DOM 挂钩：.card.gj / .card.itch 来源类）
+   ============================================================ */
+
+:root{
+  --bg:#F6F7FB;
+  --panel:#FFFFFF;
+  --panel2:#FBFBFE;
+  --line:#E4E8F4;
+  --line2:#D5DBEC;
+  --ink:#141A2A;
+  --ink2:#4B5468;
+  --ink3:#7B8598;
+  --ok:#12A150;
+  --warn:#A5650F;
+  --bad:#D64545;
+  --g-acc:#6D5BF6;
+  --acc:#6D5BF6;
+  --acc-soft:#EFECFE;
+  --ok-soft:#E8F7EE;
+  --warn-soft:#FDF4E4;
+  --bad-soft:#FBECEC;
+  --sh:0 1px 2px rgba(20,26,42,.04),0 10px 24px -14px rgba(64,72,152,.28);
+  --sh-hover:0 2px 6px rgba(20,26,42,.06),0 18px 34px -18px rgba(109,91,246,.42);
+  --r:14px;
+}
+
+/* ---------------- 顶栏 / 品牌 ---------------- */
+.top{background:#FFFFFF!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important}
+.top .brand .mark,
+.top .brand i{
+  background:#6D5BF6!important;background-image:none!important;color:#fff!important;
+  border:0!important;border-radius:10px!important;box-shadow:0 8px 16px -10px rgba(109,91,246,.9)!important;
+}
+.top .search{background:#F7F8FD!important;border:1px solid var(--line)!important;border-radius:11px!important}
+.top .search:focus-within{background:#fff!important;border-color:#C9C2FB!important;box-shadow:0 0 0 3px rgba(109,91,246,.12)!important}
+.top .search input{color:var(--ink)!important}
+.top .search input::placeholder{color:var(--ink3)!important}
+.top .btn{background:#6D5BF6!important;border-color:#6D5BF6!important;color:#fff!important;border-radius:11px!important;
+  box-shadow:0 10px 20px -12px rgba(109,91,246,.95)!important}
+.top .btn:hover{filter:brightness(1.04)}
+
+/* ---------------- 侧栏 ---------------- */
+.side{background:#fff!important;border-right:1px solid var(--line)!important}
+.side a{color:var(--ink2)!important}
+.side a:hover{background:#F5F4FE!important;color:#4B45C8!important}
+.side a.on,.side a[aria-current],
+body #side a.on{
+  background:#EFECFE!important;background-image:none!important;color:#463FB8!important;font-weight:620!important;
+  box-shadow:inset 0 0 0 1px rgba(109,91,246,.16)!important;border-radius:10px!important;
+}
+.side a.on .n,.side a.on span{color:#5B54D6!important}
+.side .n{color:var(--ink3)!important}
+.side-foot,.side .foot{color:var(--ink2)!important}
+
+/* ---------------- 主区域 / 标题 ---------------- */
+main{background:transparent!important}
+.dhead h1,.gr-v4-title h1{color:var(--ink)!important;letter-spacing:-.028em!important}
+.dhead .sub{color:var(--ink2)!important}
+
+/* ---------------- 面板 / 卡片 ---------------- */
+.panel,.wrap,.tile{background:#fff!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:var(--sh)!important}
+.tile .v{color:var(--ink)!important;letter-spacing:-.02em}
+.tile .k{color:var(--ink3)!important}
+.panel>header{background:#fff!important;border-bottom:1px solid var(--line)!important;border-radius:16px 16px 0 0!important}
+
+/* 信号卡：来源用左侧 3px 色条区分，不用渐变 */
+body #stream>.card{
+  background:#fff!important;border:1px solid var(--line)!important;border-radius:18px!important;
+  box-shadow:var(--sh)!important;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease!important;
+}
+body #stream>.card:hover{transform:translateY(-2px)!important;box-shadow:var(--sh-hover)!important;border-color:#DCD6FB!important}
+body #stream>.card.gj{box-shadow:inset 3px 0 0 #6D5BF6,var(--sh)!important}
+body #stream>.card.itch{box-shadow:inset 3px 0 0 #F2685A,var(--sh)!important}
+body #stream>.card.sm{box-shadow:inset 3px 0 0 #C7CEE0,var(--sh)!important}
+body #stream>.card .cover{
+  background:#F2F2FE!important;box-shadow:inset 0 0 0 1px rgba(109,91,246,.14)!important;
+  color:#4B45C8!important;border-radius:13px!important;
+}
+body #stream>.card .name{color:var(--ink)!important;font-weight:620!important}
+body #stream>.card .tag{background:#F3F4FB!important;border:1px solid #E6E8F6!important;color:#5A6178!important;border-radius:8px!important}
+body #stream>.card .tag.warn{background:#FDF2DC!important;border-color:#F0DCBA!important;color:#8F500F!important}
+body #stream>.card .meta{color:var(--ink3)!important}
+body #stream>.card .sub{color:var(--ink2)!important}
+body #stream>.card .url{color:var(--ink3)!important}
+
+/* ---------------- 按钮 ---------------- */
+.act,.btn,.panel>header .btn{background:#fff!important;border:1px solid var(--line2)!important;color:var(--ink)!important;
+  border-radius:10px!important;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease!important}
+.act:hover,.btn:hover{transform:translateY(-1px)!important;border-color:#CBC4FA!important;box-shadow:0 10px 20px -14px rgba(109,91,246,.9)!important}
+.act.p,.btn.p,.btn.primary{
+  background:#6D5BF6!important;background-image:none!important;border-color:#6D5BF6!important;color:#fff!important;
+  box-shadow:0 10px 20px -12px rgba(109,91,246,.95)!important;
+}
+.act.p:hover,.btn.p:hover{filter:brightness(1.05)}
+
+/* ---------------- 筛选 chip ---------------- */
+.chip{background:#fff!important;border:1px solid var(--line2)!important;color:var(--ink2)!important;border-radius:10px!important}
+.chip[aria-pressed="true"],.chip.on{
+  background:#EFECFE!important;background-image:none!important;border-color:rgba(109,91,246,.34)!important;
+  color:#463FB8!important;font-weight:620!important;
+}
+
+/* ---------------- 提示条 / 空态 ---------------- */
+.chan,.alert{border-radius:12px!important}
+.chan{background:#FDF7EA!important;border:1px solid #F2E2C6!important;border-left:1px solid #F2E2C6!important;color:#8A5A11!important}
+.chan b{color:#8A5A11!important}
+.grtabs{background:#fff!important;border-top:1px solid var(--line)!important}
+.grtabs a.on,.grtabs a[aria-current]{color:#6D5BF6!important}
+.grtabs a.on i,.grtabs a.on svg{color:#6D5BF6!important;fill:#6D5BF6!important}
+
+/* ---------------- 表格 ---------------- */
+table thead th{background:#F7F8FD!important;color:var(--ink2)!important;border-bottom:1px solid var(--line)!important}
+table tbody tr:hover{background:#FAFAFF!important}
+table tbody td{border-bottom:1px solid var(--line)!important}
+
+/* ---------------- 抽屉 ---------------- */
+#drawer{background:#fff!important;border-left:1px solid var(--line)!important}
+#drawer .dh{background:#fff!important;border-bottom:1px solid var(--line)!important;color:var(--ink)!important}
+#drawer .dbar{background:#fff!important;border-top:1px solid var(--line)!important}
+#drawer .dbar .act.p,#drawer .dbar .btn.p{background:#6D5BF6!important;border-color:#6D5BF6!important;color:#fff!important}
+#drawer .trk .trb,.dbar .act.p{background:#6D5BF6!important}
+
+/* 语义三块 / 趋势档案里的浅底块：去蓝改紫 */
+.trnote,.trempty,.why,.ev{background:#FBFBFE!important;border-color:var(--line)!important}
+.trb{background:#EFECFE!important;color:#463FB8!important;border-color:rgba(109,91,246,.2)!important}
+
+/* 名称/数值色阶 */
+.mono{color:inherit}
+b,strong{font-weight:640}
+/* ---------------- 卡片内动作按钮（压过页面级 #stream .act 规则） ---------------- */
+body #stream .act{
+  background:#fff!important;border:1px solid var(--line2)!important;color:var(--ink)!important;
+  border-radius:9px!important;font-weight:560!important;
+}
+body #stream .act:hover{transform:translateY(-1px)!important;border-color:#CBC4FA!important;box-shadow:0 10px 18px -14px rgba(109,91,246,.9)!important}
+body #stream .act.p{
+  background:#6D5BF6!important;background-image:none!important;border-color:#6D5BF6!important;color:#fff!important;
+  box-shadow:0 10px 18px -12px rgba(109,91,246,.95)!important;
+}
+body #stream .act.p:hover{filter:brightness(1.05)}
+body #stream .act.warn,body #stream .act.danger{background:#fff!important;border-color:#EFC7C7!important;color:#C43C3C!important}
+
+/* 抽屉里的主按钮同样处理 */
+body #drawer .act{background:#fff!important;border:1px solid var(--line2)!important;color:var(--ink)!important}
+body #drawer .act.p,body #drawer .btn.p{background:#6D5BF6!important;border-color:#6D5BF6!important;color:#fff!important}
+
+/* ---------------- 旧青色 token 收编 ---------------- */
+:root{--g-acc:#6D5BF6;--g-acc2:#8B7BFF}
+.why,.hint-link,.lnk{color:#6D5BF6!important}
+.why{background:#F1EEFE!important;border:1px solid #E3DCFD!important;border-radius:7px}
+
+/* 抽屉内链接与代码块 */
+body #drawer a,body #drawer .lnk{color:#5B49E8!important;border-bottom-color:#D9D2FB!important}
+body #drawer code,body #drawer pre{background:#F4F2FE!important;color:#3F3A6B!important;border-color:#E5E0FB!important}
+
+/* 趋势柱：去渐变，改平色 */
+.trend .slot .col i{background:#6D5BF6!important;background-image:none!important;opacity:1!important}
+
+/* ---------------- 移动端：竞品页准入带不再让出侧栏宽度 ---------------- */
+@media (max-width:900px){
+  body>.adm{margin-left:0!important;padding:10px 16px 12px!important;width:auto!important}
+  body>.adm .adm-h{flex-wrap:wrap!important;max-width:100%!important}
+  body>.adm .admtoggle{margin-left:0!important;color:#6D5BF6!important}
+  body>.adm .adm-row{max-width:100%!important}
+}
+
+/* ---------------- 移动端宽表可横滑，别被裁掉 ---------------- */
+@media (max-width:900px){
+  .gr-scroll{width:auto!important;max-width:calc(100vw - 32px)!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch;display:block}
+  .gr-scroll::-webkit-scrollbar{height:6px}
+  .gr-scroll::-webkit-scrollbar-thumb{background:#D5DBEC;border-radius:6px}
+  .gr-scroll table{min-width:640px}
+}
+
+/* 主按钮文字统一纯白（404 等页面曾继承深墨色） */
+.btn.primary,.btn.p,.act.p,a.btn.primary,button.primary{color:#fff!important}
+a.pri,.pri{color:#fff!important}

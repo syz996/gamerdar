@@ -1,0 +1,210 @@
+/* ============================================================
+   GameRadar · v6 「Peach Warm」
+   在 v5 结构上换配色：奶油底 + 珊瑚橙/胭脂粉，暖灰字阶
+   只做覆盖，不改 DOM（来源色条沿用 .card.gj / .card.itch）
+   ============================================================ */
+
+:root{
+  --bg:#FFF8F4;
+  --panel:#FFFFFF;
+  --panel2:#FFFAF7;
+  --line:#F6E3D9;
+  --line2:#EFD3C5;
+  --ink:#2C1C16;
+  --ink2:#6B4F44;
+  --ink3:#A0877B;
+  --ok:#17A45C;
+  --warn:#B4690E;
+  --bad:#DA4B3E;
+  --g-acc:#F0563A;
+  --g-acc2:#FF7C5C;
+  --acc:#F0563A;
+  --acc-soft:#FFEDE5;
+  --ok-soft:#EAF8F0;
+  --warn-soft:#FFF5E6;
+  --bad-soft:#FDECEA;
+  --sh:0 1px 2px rgba(120,60,35,.05),0 12px 26px -16px rgba(214,102,72,.42);
+  --sh-hover:0 2px 6px rgba(120,60,35,.07),0 18px 34px -18px rgba(240,86,58,.38);
+  --r:14px;
+  --grad-acc:linear-gradient(135deg,#FF8A5B 0%,#FF5B62 55%,#FF4E7E 100%);
+}
+
+/* 背景：顶部一抹暖光，往下回到奶油白 */
+body{
+  background:#FFF8F4!important;
+  background-image:radial-gradient(120% 78% at 74% -18%,#FFE7DA 0%,#FFF3EC 42%,#FFF9F5 72%,#FFF9F5 100%)!important;
+  background-attachment:fixed!important;
+  color:var(--ink)!important;
+}
+
+/* ---------------- 顶栏 / 品牌 ---------------- */
+.top{background:rgba(255,252,250,.92)!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important}
+.top .brand .mark,
+.top .brand i{
+  background:var(--grad-acc)!important;color:#fff!important;
+  border:0!important;border-radius:10px!important;box-shadow:0 10px 18px -10px rgba(255,92,96,.75)!important;
+}
+.top .search{background:#FFF6F1!important;border:1px solid var(--line)!important;border-radius:11px!important}
+.top .search:focus-within{background:#fff!important;border-color:#FFC3AE!important;box-shadow:0 0 0 3px rgba(255,110,86,.14)!important}
+.top .search input{color:var(--ink)!important}
+.top .search input::placeholder{color:var(--ink3)!important}
+.top .btn{background:var(--grad-acc)!important;border-color:transparent!important;color:#fff!important;border-radius:11px!important;
+  box-shadow:0 10px 20px -12px rgba(255,84,96,.85)!important}
+.top .btn:hover{filter:brightness(1.03)}
+.top .brand b,.top .brand{color:var(--ink)!important}
+
+/* ---------------- 侧栏 ---------------- */
+.side{background:rgba(255,252,250,.86)!important;border-right:1px solid var(--line)!important}
+.side a{color:var(--ink2)!important}
+.side a:hover{background:#FFF2EA!important;color:#C4442A!important}
+.side a.on,.side a[aria-current],
+body #side a.on{
+  background:#FFEDE4!important;background-image:none!important;color:#C4402A!important;font-weight:620!important;
+  box-shadow:inset 0 0 0 1px rgba(255,112,86,.22)!important;border-radius:10px!important;
+}
+.side a.on .n,.side a.on span{color:#D2542F!important}
+.side .n{color:var(--ink3)!important}
+.side-foot,.side .foot{color:var(--ink2)!important}
+
+/* ---------------- 主区域 / 标题 ---------------- */
+main{background:transparent!important}
+.dhead h1,.gr-v4-title h1{color:var(--ink)!important;letter-spacing:-.028em!important}
+.dhead .sub{color:var(--ink2)!important}
+
+/* ---------------- 面板 / 卡片 ---------------- */
+.panel,.wrap,.tile{background:#fff!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:var(--sh)!important}
+.tile .v{color:var(--ink)!important;letter-spacing:-.02em}
+.tile .k{color:var(--ink3)!important}
+.panel>header{background:#fff!important;border-bottom:1px solid var(--line)!important;border-radius:16px 16px 0 0!important}
+
+/* 信号卡：左侧 3px 来源色条 */
+body #stream>.card{
+  background:#fff!important;border:1px solid var(--line)!important;border-radius:18px!important;
+  box-shadow:var(--sh)!important;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease!important;
+}
+body #stream>.card:hover{transform:translateY(-2px)!important;box-shadow:var(--sh-hover)!important;border-color:#F7CDBB!important}
+body #stream>.card.gj{box-shadow:inset 3px 0 0 #FF5C7A,var(--sh)!important}
+body #stream>.card.itch{box-shadow:inset 3px 0 0 #FF7A45,var(--sh)!important}
+body #stream>.card.sm{box-shadow:inset 3px 0 0 #E9CFC2,var(--sh)!important}
+body #stream>.card .cover{
+  background:#FFF0E7!important;box-shadow:inset 0 0 0 1px rgba(255,112,86,.16)!important;
+  color:#C4452B!important;border-radius:13px!important;
+}
+body #stream>.card .name{color:var(--ink)!important;font-weight:620!important}
+body #stream>.card .tag{background:#FFF6F1!important;border:1px solid #F6E0D4!important;color:#7C5C4E!important;border-radius:8px!important}
+body #stream>.card .tag.warn{background:#FFF3DE!important;border-color:#F5DFBB!important;color:#8B5510!important}
+body #stream>.card .meta{color:var(--ink3)!important}
+body #stream>.card .sub{color:var(--ink2)!important}
+body #stream>.card .url{color:var(--ink3)!important}
+
+/* ---------------- 按钮 ---------------- */
+.act,.btn,.panel>header .btn{background:#fff!important;border:1px solid var(--line2)!important;color:var(--ink)!important;
+  border-radius:10px!important;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease!important}
+.act:hover,.btn:hover{transform:translateY(-1px)!important;border-color:#FFC1AB!important;box-shadow:0 10px 20px -14px rgba(255,110,86,.7)!important}
+.act.p,.btn.p,.btn.primary{
+  background:var(--grad-acc)!important;border-color:transparent!important;color:#fff!important;
+  box-shadow:0 10px 20px -12px rgba(255,84,96,.8)!important;
+}
+.act.p:hover,.btn.p:hover{filter:brightness(1.04)}
+
+/* ---------------- 筛选 chip ---------------- */
+.chip{background:#fff!important;border:1px solid var(--line2)!important;color:var(--ink2)!important;border-radius:10px!important}
+.chip[aria-pressed="true"],.chip.on{
+  background:#FFF0E8!important;background-image:none!important;border-color:#FFBEA6!important;
+  color:#C8442B!important;font-weight:620!important;
+}
+
+/* ---------------- 提示条 / 空态 ---------------- */
+.chan,.alert{border-radius:12px!important}
+.chan{background:#FFF8EC!important;border:1px solid #F6E4C4!important;border-left:1px solid #F6E4C4!important;color:#8A5A11!important}
+.chan b{color:#8A5A11!important}
+.grtabs{background:rgba(255,252,250,.96)!important;border-top:1px solid var(--line)!important}
+.grtabs a.on,.grtabs a[aria-current]{color:#F0563A!important}
+.grtabs a.on i,.grtabs a.on svg{color:#F0563A!important;fill:#F0563A!important}
+
+/* ---------------- 表格 ---------------- */
+table thead th{background:#FFF6F1!important;color:var(--ink2)!important;border-bottom:1px solid var(--line)!important}
+table tbody tr:hover{background:#FFFAF6!important}
+table tbody td{border-bottom:1px solid var(--line)!important}
+
+/* ---------------- 抽屉 ---------------- */
+#drawer{background:#fff!important;border-left:1px solid var(--line)!important;box-shadow:-24px 0 48px -30px rgba(150,70,40,.5)!important}
+#drawer .dh{background:#fff!important;border-bottom:1px solid var(--line)!important;color:var(--ink)!important}
+#drawer .dbar{background:#fff!important;border-top:1px solid var(--line)!important}
+#drawer .dbar .act.p,#drawer .dbar .btn.p{background:var(--grad-acc)!important;border-color:transparent!important;color:#fff!important}
+#drawer .trk .trb,.dbar .act.p{background:var(--grad-acc)!important}
+
+/* 语义三块 / 趋势档案浅底块 */
+.trnote,.trempty,.why,.ev{background:#FFFBF8!important;border-color:var(--line)!important}
+.trb{background:#FFEDE3!important;color:#C4452B!important;border-color:rgba(255,120,90,.22)!important}
+
+/* ---------------- 卡片内动作按钮（压过页面级 #stream .act 规则） ---------------- */
+body #stream .act{
+  background:#fff!important;border:1px solid var(--line2)!important;color:var(--ink)!important;
+  border-radius:9px!important;font-weight:560!important;
+}
+body #stream .act:hover{transform:translateY(-1px)!important;border-color:#FFC1AB!important;box-shadow:0 10px 18px -14px rgba(255,110,86,.7)!important}
+body #stream .act.p{
+  background:var(--grad-acc)!important;border-color:transparent!important;color:#fff!important;
+  box-shadow:0 10px 18px -12px rgba(255,84,96,.8)!important;
+}
+body #stream .act.p:hover{filter:brightness(1.04)}
+body #stream .act.warn,body #stream .act.danger{background:#fff!important;border-color:#F3C6BE!important;color:#C43C34!important}
+
+/* 抽屉里的按钮 */
+body #drawer .act{background:#fff!important;border:1px solid var(--line2)!important;color:var(--ink)!important}
+body #drawer .act.p,body #drawer .btn.p{background:var(--grad-acc)!important;border-color:transparent!important;color:#fff!important}
+
+/* ---------------- 旧 token 收编 ---------------- */
+:root{--g-acc:#F0563A;--g-acc2:#FF7C5C}
+.why,.hint-link,.lnk{color:#D2452B!important}
+.why{background:#FFEFE7!important;border:1px solid #FFD9C8!important;border-radius:7px}
+
+/* 抽屉内链接与代码块 */
+body #drawer a,body #drawer .lnk{color:#C7422A!important;border-bottom-color:#FBD8C9!important}
+body #drawer code,body #drawer pre{background:#FFF3EC!important;color:#6B4636!important;border-color:#F8E0D3!important}
+
+/* 趋势柱：暖橙→胭脂 */
+.trend .slot .col i{background:linear-gradient(180deg,#FF9A5B 0%,#FF5B62 100%)!important;opacity:1!important}
+
+/* ---------------- 移动端沿用 v5 的布局修正 ---------------- */
+@media (max-width:900px){
+  body>.adm{margin-left:0!important;padding:10px 16px 12px!important;width:auto!important}
+  body>.adm .adm-h{flex-wrap:wrap!important;max-width:100%!important}
+  body>.adm .admtoggle{margin-left:0!important;color:#E4553A!important}
+  body>.adm .adm-row{max-width:100%!important}
+  .gr-scroll{width:auto!important;max-width:calc(100vw - 32px)!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch;display:block}
+  .gr-scroll::-webkit-scrollbar{height:6px}
+  .gr-scroll::-webkit-scrollbar-thumb{background:#EFD6C9;border-radius:6px}
+  .gr-scroll table{min-width:640px}
+}
+
+/* 主按钮文字统一纯白 */
+.btn.primary,.btn.p,.act.p,a.btn.primary,button.primary{color:#fff!important}
+a.pri,.pri{background:var(--grad-acc)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 10px 20px -12px rgba(255,84,96,.8)!important}
+/* ---------------- 形状对齐参考图：胶囊 chip / 按钮，卡片更圆 ---------------- */
+.chip{border-radius:999px!important;padding:5px 13px!important}
+.act,.btn,.panel>header .btn{border-radius:999px!important}
+body #stream .act{border-radius:999px!important}
+body #stream>.card{border-radius:20px!important}
+body #stream>.card .tag{border-radius:999px!important;padding:2px 9px!important}
+body #stream>.card .cover{border-radius:14px!important}
+.tile,.panel{border-radius:18px!important}
+/* 距今高亮成珊瑚色，只有这一处抢眼 */
+body #stream>.card .meta span:nth-child(2){color:#E04A2C!important;font-weight:600!important}
+
+/* ---------------- 状态胶囊（暖色底） ---------------- */
+.state{border-radius:999px!important;padding:1px 9px!important;font-weight:560!important}
+.state.ok{background:#EAF8F0!important;color:#0E8A4C!important}
+.state.warn{background:#FFF3DF!important;color:#9A5E0C!important}
+.state.bad{background:#FDECEA!important;color:#C43B33!important}
+.state.idle{background:#F6F1ED!important;color:#8A7468!important}
+.state b{color:inherit!important}
+
+/* 任务表里的状态胶囊要压过页面级 #tbl .state 规则 */
+body #tbl .state{border-radius:999px!important;padding:1px 9px!important;background:#F6F1ED!important;color:#8A7468!important;border:0!important}
+body #tbl .state.ok{background:#EAF8F0!important;color:#0E8A4C!important}
+body #tbl .state.warn{background:#FFF3DF!important;color:#9A5E0C!important}
+body #tbl .state.bad{background:#FDECEA!important;color:#C43B33!important}
+body #tbl .state.idle{background:#F6F1ED!important;color:#8A7468!important}
+body #tbl .mini{border-radius:999px!important;border-color:var(--line2)!important;color:var(--ink)!important}

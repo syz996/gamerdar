@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SERP 排名解密 · GameRadar</title>
+<link rel="stylesheet" href="gr-v4.css">
+<link rel="stylesheet" href="gr-v5.css">
+<link rel="stylesheet" href="gr-v6.css">
+<style>
+/* 本页自带外壳补丁：gr-v4.css 只给了 .side 宽度，方向要靠页面声明 */
+.side{flex-direction:column!important}
+.side a{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px}
+.side .foot{margin-top:auto!important}
+main{padding:22px 26px 40px!important;min-width:0}
+.serpwrap{max-width:980px}
+.sform{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 6px}
+.sform input[type=search]{flex:1 1 280px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:9px;font-size:14px;color:var(--ink);background:#fff}
+.sform select{height:40px;padding:0 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;background:#fff;color:var(--ink)}
+.sform .btn{height:40px;padding:0 18px;border-radius:9px}
+.sform .btn.primary{background:#1677FF;color:#fff;border-color:#1677FF}
+.shint{font-size:12px;color:var(--ink3);line-height:1.7;margin:8px 0 18px}
+.scard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.stitle{font-size:13px;font-weight:650;color:var(--ink);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.stitle .g{font-size:11.5px;font-weight:400;color:var(--ink3)}
+.diff{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:650;color:#B42318;background:#FEF3F2;border:1px solid #FBD5D2;border-radius:8px;padding:6px 12px}
+.diff.mid{color:#B54708;background:#FFFAEB;border-color:#FBE0A6}
+.diff.na{color:#5C6673;background:#F4F5F7;border-color:#E4E8EE}
+.smeta{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--ink2)}
+.smeta b{display:block;font-size:11.5px;color:var(--ink3);font-weight:400;margin-bottom:2px}
+.pos{display:flex;gap:10px;align-items:baseline;margin:0 0 8px}
+.pos .rk{font-size:11.5px;font-weight:700;color:#fff;background:#B54708;border-radius:6px;padding:2px 7px;font-family:var(--mono)}
+.pos .dm{font-size:15px;font-weight:650;color:#0B6E3A;font-family:var(--mono)}
+.pos .tg{font-size:11px;color:var(--ink3);border:1px dashed var(--line2);border-radius:5px;padding:1px 6px}
+.ptitle{font-size:14px;font-weight:600;color:var(--ink);line-height:1.5;margin:0 0 10px}
+.grp2{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;margin-bottom:8px}
+.grp2>i{font-style:normal;font-size:11.5px;color:var(--ink3);padding-top:4px;min-width:42px}
+.chip{font-size:11.5px;color:#3C4653;background:#FAFBFC;border:1px solid #E4E8EE;border-radius:6px;padding:3px 8px;font-family:var(--mono)}
+.chip b{font-weight:650;color:#1B2333}
+.chip.na{color:#9AA3AF;border-style:dashed;background:#fff}
+.chip.ok{color:#0B6E3A;background:#F2FBF6;border-color:#CDEBD9}
+.chip.warn{color:#B42318;background:#FEF3F2;border-color:#FBD5D2}
+.verdict{font-size:13px;line-height:1.75;color:#2A3242;margin:10px 0 8px}
+.vlist{list-style:none;margin:0;padding:0}
+.vlist li{font-size:12.5px;line-height:1.6;border-radius:7px;padding:5px 10px;margin-bottom:6px;border:1px solid}
+.vlist li.g{color:#0B6E3A;background:#F2FBF6;border-color:#CDEBD9}
+.vlist li.b{color:#B42318;background:#FEF3F2;border-color:#FBD5D2}
+.vlist li.n{color:#5C6673;background:#F7F9FC;border-color:#E4E8EE}
+.empty{border:1px dashed #D9DEE6;border-radius:12px;padding:18px;font-size:13px;line-height:1.75;color:#5C6673;background:#FCFCFD}
+.empty b{display:block;color:var(--ink);margin-bottom:6px}
+.empty code{background:#F1F3F6;border-radius:4px;padding:1px 5px;font-size:12px}
+.srcnote{font-size:11.5px;color:#9AA3AF;line-height:1.8;border-top:1px solid #EDF0F4;margin-top:14px;padding-top:10px}
+@media(max-width:900px){
+  .serpwrap{max-width:100%}
+  .scard{padding:14px}
+  .smeta{gap:14px}
+  .pos .dm{font-size:14px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html" style="text-decoration:none;color:inherit"><i></i>GameRadar</a>
+  <label class="search"><span class="mono" style="color:#6F7883;font-size:12px">⌘K</span>
+    <input id="q" type="search" placeholder="搜游戏、词、域名" autocomplete="off">
+  </label>
+  <span class="tsep"></span>
+  <div class="fresh" id="fresh"><b></b>数据截至 <span class="mono" id="freshT">—</span></div>
+  <button class="btn" type="button" onclick="location.href='keywords.html'">回词库</button>
+</header>
+
+<div class="shell">
+  <nav class="side">
+    <div class="grp">每天</div>
+    <a href="index.html"><span>概览</span><span class="n">01</span></a>
+    <a href="signal.html"><span>信号流</span><span class="n">02</span></a>
+    <a href="keywords.html"><span>需求词库</span><span class="n">03</span></a>
+    <div class="grp" style="margin-top:12px">按需</div>
+    <a href="games.html"><span>游戏档案</span><span class="n">04</span></a>
+    <a href="competitor.html"><span>竞品监控</span><span class="n">05</span></a>
+    <a href="board.html"><span>机会看板</span><span class="n">06</span></a>
+    <a href="serp.html" class="on"><span>SERP 解密</span><span class="n">07</span></a>
+    <a href="tasks.html"><span>任务中心</span><span class="n">08</span></a>
+    <a href="settings.html"><span>设置</span><span class="n">09</span></a>
+    <div class="foot">数据截至 <span class="mono">—</span><br>SERP 解密 · 本页已实现</div>
+  </nav>
+
+  <main>
+    <div class="dhead gr-v4-title">
+      <h1>SERP 排名解密</h1>
+      <div class="sub">输入一个词，逐位体检谷歌第一页：这一页内容够不够、承接对不对、我能不能插进去</div>
+    </div>
+
+    <div class="serpwrap">
+      <div class="scard">
+        <div class="sform">
+          <input id="kw" type="search" placeholder="输入关键词，比如 weird gp walkthrough" autocomplete="off">
+          <select id="geo">
+            <option value="us">美国 (us)</option>
+            <option value="gb">英国 (gb)</option>
+            <option value="de">德国 (de)</option>
+            <option value="jp">日本 (jp)</option>
+          </select>
+          <button class="btn primary" type="button" id="go">解密第一页</button>
+        </div>
+        <div class="shint">静态站没有服务器，解密动作由采集脚本完成（<code>src/serp-decode.py</code>）：它抓谷歌前 10、逐页体检，把结果写进 <code>data/serp/&lt;词&gt;.json</code>，本页读文件渲染。没跑过脚本就是未解密，不造数。</div>
+      </div>
+
+      <div id="out"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  var KW = (new URLSearchParams(location.search).get('kw') || '').trim();
+  var GEO = (new URLSearchParams(location.search).get('geo') || 'us');
+  var geoEl = document.getElementById('geo'), kwEl = document.getElementById('kw');
+  if(KW) kwEl.value = KW;
+  if([].some.call(geoEl.options, function(o){ return o.value === GEO; })) geoEl.value = GEO;
+
+  function slug(s){ return s.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g,'-').replace(/^-|-$/g,'').slice(0,80); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function chip(label, val, cls){
+    var v = (val === null || val === undefined || val === '') ? '—' : val;
+    var na = (v === '—');
+    return '<span class="chip ' + (na ? 'na' : (cls || '')) + '">' + esc(label) + ' <b>' + esc(v) + '</b></span>';
+  }
+  function render(data){
+    var out = document.getElementById('out');
+    if(!data){
+      out.innerHTML = '<div class="empty"><b>还没解密过「' + esc(KW || '—') + '」</b>'
+        + '跑一次采集就有结果：<br><code>python3 src/serp-decode.py --kw "' + esc(KW || '你的词') + '" --geo ' + esc(GEO) + ' --site .</code><br>'
+        + '需要 <code>SERPER_API_KEY</code>（谷歌搜索）才能拿到前 10 名；拿不到就整条失败，不写占位数据。</div>';
+      return;
+    }
+    var sm = data.summary || {};
+    var html = '<div class="scard">'
+      + '<div class="stitle">盘面 <span class="g">' + esc(data.keyword) + ' · ' + esc(data.geo) + ' · 解密于 ' + esc(data.generated_at) + ' · 只含页侧实测</span></div>'
+      + '<div class="smeta">'
+      + '<div><b>已体检</b>' + (sm.audited || 0) + ' / ' + (sm.total || (data.items || []).length) + ' 位</div>'
+      + '<div><b>内容厚实（≥800 词）</b>' + (sm.thick || 0) + ' 位</div>'
+      + '<div><b>Title+H1 覆盖</b>' + (sm.title_h1 || 0) + ' 位</div>'
+      + '<div><b>SSR 直出</b>' + (sm.ssr || 0) + ' 位</div>'
+      + '<div><b>响应 &lt;800ms</b>' + (sm.fast || 0) + ' 位</div>'
+      + '<div><b>平均 On Page</b>' + (sm.avg_onpage == null ? '—' : sm.avg_onpage) + '</div>'
+      + '<div><b>平均首字节</b>' + (sm.avg_ttfb == null ? '—' : sm.avg_ttfb + 'ms') + '</div>'
+      + '</div>'
+      + '</div>';
+
+    (data.items || []).forEach(function(it){
+      var p = it.page || {}, v = it.verdict || {};
+      html += '<div class="scard">'
+        + '<div class="pos"><span class="rk">#' + it.pos + '</span><span class="dm">' + esc(it.domain_name || '') + '</span>'
+        + (it.inner ? '<span class="tg">内页</span>' : '') + (v.tag ? '<span class="tg">' + esc(v.tag) + '</span>' : '') + '</div>'
+        + '<div class="ptitle">' + esc(it.title || '(无标题)') + '</div>'
+        + '<div class="grp2"><i>页侧</i>'
+          + chip('On Page', p.onpage, p.onpage >= 80 ? 'ok' : '') + chip('聚焦', p.focus)
+          + chip('Title/H1', p.title_h1) + chip('词数', p.words) + chip('渲染', p.render)
+          + chip('承接', p.handoff, p.handoff === '跳转' ? 'warn' : 'ok') + chip('耗时', p.ttfb) + '</div>'
+        + '<div class="verdict">' + esc(v.main || '') + '</div>'
+        + '<ul class="vlist">'
+          + (v.good || []).map(function(x){ return '<li class="g">+ ' + esc(x) + '</li>'; }).join('')
+          + (v.beat || []).map(function(x){ return '<li class="b">- ' + esc(x) + '</li>'; }).join('')
+          + (v.missing || []).map(function(x){ return '<li class="n">? ' + esc(x) + '</li>'; }).join('')
+        + '</ul>'
+        + '<div class="srcnote">' + esc(it.url || '') + (it.verdict && it.verdict.src ? ' · 点评：' + esc(it.verdict.src) : '') + '</div>'
+        + '</div>';
+    });
+
+    html += '<div class="srcnote">口径：本页每个数字都来自 <code>src/serp-decode.py</code> 对该页的实际抓取——'
+      + 'On Page 为五项加权（Title 含词 25 + H1 含词 15 + 词数 20 + SSR 15 + 首字节 15 + 聚焦 10，上限 100），'
+      + '聚焦按词的密度折算（每 1000 词 2.5 次记 100），承接看页内有无表单/工具、最终域是否变化。'
+      + '域侧权重类指标（DR、月访问等）没有数据源，已从页面删除，不做占位。</div>';
+    out.innerHTML = html;
+  }
+
+  function load(){
+    if(!KW){ render(null); return; }
+    fetch('data/serp/' + slug(KW) + '.json', {cache:'no-store'})
+      .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      .then(render)
+      .catch(function(){ render(null); });
+  }
+
+  document.getElementById('go').addEventListener('click', function(){
+    var k = kwEl.value.trim();
+    if(!k) return kwEl.focus();
+    location.search = '?kw=' + encodeURIComponent(k) + '&geo=' + encodeURIComponent(geoEl.value);
+  });
+  kwEl.addEventListener('keydown', function(e){ if(e.key === 'Enter') document.getElementById('go').click(); });
+
+  var t = document.getElementById('freshT');
+  if(t) t.textContent = new Date().toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  load();
+})();
+</script>
+</body>
+</html>
